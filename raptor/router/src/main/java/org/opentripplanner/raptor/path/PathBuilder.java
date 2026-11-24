@@ -164,12 +164,16 @@ public abstract class PathBuilder<T extends RaptorTripSchedule> {
   }
 
   /**
-   * Add a regular transfer. Only the duration and the cost is copied, the given transfer is not
-   * retained. The {@code toStop} is the stop you arrive on when traveling in the direction from
+   * Add a regular transfer. A resolved time-dependent transfer retains its selected street path.
+   * For static transfers only duration and cost are needed. The {@code toStop} is the stop you arrive on when traveling in the direction from
    * origin to destination.
    */
   public void transfer(RaptorTransfer transfer, int toStop) {
-    transfer(toStop, transfer.durationInSeconds(), transfer.c1());
+    if (transfer instanceof RaptorTransfer.ResolvedRegular) {
+      transferWithPath(transfer, toStop);
+    } else {
+      transfer(toStop, transfer.durationInSeconds(), transfer.c1());
+    }
   }
 
   /** Add a regular transfer, see {@link #transfer(RaptorTransfer, int)}. */
@@ -183,20 +187,23 @@ public abstract class PathBuilder<T extends RaptorTripSchedule> {
    * wait time of the via connection.
    */
   public void viaTransfer(RaptorTransfer viaTransfer, int toStop) {
-    add(
-      PathBuilderLeg.transferLeg(
-        toStop,
-        viaTransfer.durationInSeconds(),
-        viaTransfer.c1(),
-        viaTransfer
-      )
-    );
+    transferWithPath(viaTransfer, toStop);
+  }
+
+  /** Carry a request-specific path selected by the search through itinerary reconstruction. */
+  public void transferWithPath(RaptorTransfer transfer, int toStop) {
+    add(PathBuilderLeg.transferLeg(toStop, transfer.durationInSeconds(), transfer.c1(), transfer));
   }
 
   /** Add a copy of the given transfer leg, a via transfer is kept as a via transfer. */
   public void transfer(TransferPathLeg<T> leg) {
     add(
-      PathBuilderLeg.transferLeg(leg.toStop(), leg.durationInSeconds(), leg.c1(), leg.viaTransfer())
+      PathBuilderLeg.transferLeg(
+        leg.toStop(),
+        leg.durationInSeconds(),
+        leg.c1(),
+        leg.retainedTransfer()
+      )
     );
   }
 

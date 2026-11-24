@@ -157,6 +157,7 @@ public class StreetLegMapper {
       .withGeometry(leg.geometry())
       .withElevationProfile(leg.elevationProfile())
       .withWalkSteps(leg.computeSteps().stream().map(this::mapStep).toList())
+      .withTrafficNotices(leg.trafficNotices(delay == null ? 0 : delay.toMillis()))
       .withRentedVehicle(leg.rentedVehicle())
       .withWheelchairAccessible(leg.isWheelchairAccessible());
 

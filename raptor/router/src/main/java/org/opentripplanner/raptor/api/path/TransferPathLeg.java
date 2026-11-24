@@ -18,7 +18,7 @@ public final class TransferPathLeg<T extends RaptorTripSchedule> implements Path
   private final int toTime;
   private final int c1;
   private final int durationInSeconds;
-  private final RaptorTransfer viaTransfer;
+  private final RaptorTransfer retainedTransfer;
   private final PathLeg<T> next;
 
   /**
@@ -29,10 +29,8 @@ public final class TransferPathLeg<T extends RaptorTripSchedule> implements Path
    *               as the leg's origin, not its destination (see
    *               {@link org.opentripplanner.raptor.path.PathBuilderLeg#transferLeg}).
    * @param durationInSeconds the time it takes to travel the transfer, not including wait time.
-   * @param viaTransfer the transfer passed in as part of a via connection, or {@code null} for a
-   *                    regular transfer. A regular transfer is not part of the path; look it up
-   *                    from the transfer data by {@link #fromStop()} and {@link #toStop()}. The via
-   *                    transfer is request specific and can not be looked up.
+   * @param retainedTransfer a via transfer or resolved time-dependent regular transfer whose path
+   *                         is request specific. Static regular transfers are recovered by stop pair.
    */
   public TransferPathLeg(
     int fromStop,
@@ -41,7 +39,7 @@ public final class TransferPathLeg<T extends RaptorTripSchedule> implements Path
     int toTime,
     int c1,
     int durationInSeconds,
-    @Nullable RaptorTransfer viaTransfer,
+    @Nullable RaptorTransfer retainedTransfer,
     PathLeg<T> next
   ) {
     this.fromStop = fromStop;
@@ -50,7 +48,7 @@ public final class TransferPathLeg<T extends RaptorTripSchedule> implements Path
     this.toTime = toTime;
     this.c1 = c1;
     this.durationInSeconds = durationInSeconds;
-    this.viaTransfer = viaTransfer;
+    this.retainedTransfer = retainedTransfer;
     this.next = next;
   }
 
@@ -64,7 +62,13 @@ public final class TransferPathLeg<T extends RaptorTripSchedule> implements Path
    */
   @Nullable
   public RaptorTransfer viaTransfer() {
-    return viaTransfer;
+    return retainedTransfer instanceof RaptorTransfer.ResolvedRegular ? null : retainedTransfer;
+  }
+
+  /** Request-specific street path selected during the search, including a time-dependent regular transfer. */
+  @Nullable
+  public RaptorTransfer retainedTransfer() {
+    return retainedTransfer;
   }
 
   @Override

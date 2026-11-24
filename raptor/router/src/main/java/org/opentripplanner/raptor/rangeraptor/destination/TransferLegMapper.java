@@ -30,9 +30,9 @@ final class TransferLegMapper {
     ArrivalView<T> transferArrival,
     int toStop
   ) {
-    var viaTransfer = transferArrival.viaTransfer();
-    if (viaTransfer != null) {
-      pathBuilder.viaTransfer(viaTransfer, toStop);
+    var retained = transferArrival.retainedTransfer();
+    if (retained != null) {
+      pathBuilder.transferWithPath(retained, toStop);
       return;
     }
     int duration = transferDuration(transferArrival);
@@ -49,9 +49,9 @@ final class TransferLegMapper {
    * between the arrivals, but not of the transfer.
    */
   static int transferDuration(ArrivalView<?> transferArrival) {
-    var viaTransfer = transferArrival.viaTransfer();
-    if (viaTransfer != null) {
-      return viaTransfer.durationInSeconds();
+    var retained = transferArrival.retainedTransfer();
+    if (retained != null) {
+      return retained.durationInSeconds();
     }
     return transferArrival.hopDuration() - transferArrival.viaWaitTime();
   }

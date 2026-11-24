@@ -181,6 +181,12 @@ public interface ArrivalView<T extends RaptorTripSchedule> {
     return null;
   }
 
+  /** A request-specific transfer whose street path cannot be recovered from the static table. */
+  @Nullable
+  default RaptorTransfer retainedTransfer() {
+    return viaTransfer();
+  }
+
   /**
    * The egress path view for this arrival. Only valid when {@link #arrivedBy()} returns
    * {@link PathLegType#EGRESS}.

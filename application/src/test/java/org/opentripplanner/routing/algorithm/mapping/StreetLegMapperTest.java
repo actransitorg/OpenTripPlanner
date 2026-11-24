@@ -9,11 +9,14 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
+import static org.opentripplanner.street.model.StreetTraversalPermission.ALL;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.stream.Stream;
@@ -46,8 +49,13 @@ import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.StreetModelForTest;
+import org.opentripplanner.street.model.edge.StreetEdge;
+import org.opentripplanner.street.model.edge.StreetEdgeBuilder;
 import org.opentripplanner.street.model.edge.StreetTransitEntranceLink;
 import org.opentripplanner.street.model.edge.TemporaryFreeEdge;
+import org.opentripplanner.street.model.traffic.StreetTrafficNotice;
+import org.opentripplanner.street.model.traffic.StreetTrafficSnapshot;
+import org.opentripplanner.street.model.vertex.LabelledIntersectionVertex;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TemporaryStreetLocation;
 import org.opentripplanner.street.model.vertex.Vertex;
@@ -84,6 +92,110 @@ class StreetLegMapperTest {
     new DefaultStreetDetailsService(new DefaultStreetDetailsRepository()),
     0
   );
+
+  @Test
+  void excludesReportsThatAreActiveOnlyDuringATurnInBothSearchDirections() {
+    var a = new LabelledIntersectionVertex("a", 0, 0, false, false);
+    var b = new LabelledIntersectionVertex("b", .001, 0, false, false);
+    var c = new LabelledIntersectionVertex("c", .002, 0, false, false);
+    var ab = trafficTestEdge(a, b);
+    var bc = trafficTestEdge(b, c);
+    var notice = new StreetTrafficNotice("fixture", "N123", "ADVISORY", "Lane work", Instant.EPOCH);
+    var otherNotice = new StreetTrafficNotice(
+      "fixture",
+      "N124",
+      "ADVISORY",
+      "Lane work",
+      Instant.EPOCH
+    );
+    var traffic = new StreetTrafficSnapshot() {
+      @Override
+      public List<StreetTrafficNotice> notices(
+        StreetEdge edge,
+        TraverseMode mode,
+        long from,
+        long until
+      ) {
+        return until > 12000 && from < 38000
+          ? List.of(edge == ab ? notice : otherNotice)
+          : List.of();
+      }
+    };
+    var request = StreetSearchRequest.of()
+      .withMode(StreetMode.CAR)
+      .withStartTime(Instant.EPOCH)
+      .withIntersectionTraversalCalculator((v, from, to, mode, fromSpeed, toSpeed) -> 30)
+      .withStreetTraffic(traffic)
+      .build();
+    var forward = new DefaultStreetPath(bc.traverse(ab.traverse(new State(a, request))[0])[0]);
+    assertEquals(Instant.ofEpochSecond(50), forward.states().getLast().getTime());
+    assertEquals(List.of(), forward.trafficNotices(0));
+    var reverseRequest = request.copyOfReversed(forward.states().getLast().getTime()).build();
+    var reverse = new DefaultStreetPath(
+      ab.traverse(bc.traverse(new State(c, reverseRequest))[0])[0]
+    );
+    assertEquals(Instant.EPOCH, reverse.states().getFirst().getTime());
+    assertEquals(List.of(), reverse.trafficNotices(0));
+    assertEquals(
+      List.of(notice),
+      reverse
+        .computeLegs(0, new DefaultStreetDetailsService(new DefaultStreetDetailsRepository()))
+        .getFirst()
+        .trafficNotices(20000)
+    );
+  }
+
+  @Test
+  void trafficNoticesUseShiftedTraversalTimeAndDeduplicateAcrossEdges() {
+    var a = new LabelledIntersectionVertex("a", 0, 0, false, false);
+    var b = new LabelledIntersectionVertex("b", .001, 0, false, false);
+    var c = new LabelledIntersectionVertex("c", .002, 0, false, false);
+    var ab = trafficTestEdge(a, b);
+    var bc = trafficTestEdge(b, c);
+    var notice = new StreetTrafficNotice("fixture", "N123", "ADVISORY", "Lane work", Instant.EPOCH);
+    var traffic = new StreetTrafficSnapshot() {
+      @Override
+      public List<StreetTrafficNotice> notices(
+        StreetEdge edge,
+        TraverseMode mode,
+        long from,
+        long until
+      ) {
+        return mode == TraverseMode.CAR && from >= 60000 && until > from
+          ? List.of(notice)
+          : List.of();
+      }
+    };
+    var request = StreetSearchRequest.of()
+      .withMode(StreetMode.CAR)
+      .withStartTime(Instant.EPOCH)
+      .withStreetTraffic(traffic)
+      .build();
+    var path = new DefaultStreetPath(bc.traverse(ab.traverse(new State(a, request))[0])[0]);
+    var original = mapper.map(path, RouteRequest.defaultValue());
+    assertEquals(List.of(), original.getFirst().streetTrafficNotices());
+    var shifted = mapper.map(
+      path,
+      RouteRequest.defaultValue(),
+      Instant.ofEpochSecond(60).atZone(ZoneOffset.UTC)
+    );
+    assertEquals(List.of(notice), shifted.getFirst().streetTrafficNotices());
+  }
+
+  private static StreetEdge trafficTestEdge(
+    LabelledIntersectionVertex a,
+    LabelledIntersectionVertex b
+  ) {
+    return new StreetEdgeBuilder<>()
+      .withFromVertex(a)
+      .withToVertex(b)
+      .withGeometry(GeometryUtils.makeLineString(a.getCoordinate(), b.getCoordinate()))
+      .withName("Road")
+      .withMeterLength(100)
+      .withPermission(ALL)
+      .withCarSpeed(10)
+      .buildAndConnect();
+  }
 
   @Test
   void pathWithoutEdges() {

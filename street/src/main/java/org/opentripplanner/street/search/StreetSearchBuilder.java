@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.astar.AStar;
@@ -124,6 +125,13 @@ public class StreetSearchBuilder {
       .sorted(Comparator.comparingLong(State::getElapsedTimeSeconds))
       .map(finalState -> (StreetPath) new DefaultStreetPath(finalState))
       .toList();
+  }
+
+  /** Earliest final state, retaining the exact traversal times and search weight. */
+  public Optional<State> getFastestFinalState() {
+    return StreamUtils.ofIterable(buildAstar().listFinalStates()).min(
+      Comparator.comparingLong(State::getElapsedTimeSeconds)
+    );
   }
 
   private AStar<State, Edge, Vertex> buildAstar() {

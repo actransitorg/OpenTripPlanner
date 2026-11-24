@@ -15,6 +15,7 @@ import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.edge.WheelchairTraversalInformation;
 import org.opentripplanner.street.model.elevation.ElevationProfile;
+import org.opentripplanner.street.model.traffic.StreetTrafficNotice;
 import org.opentripplanner.street.path.step.StatesToStreetStepsMapper;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.search.state.State;
@@ -154,6 +155,11 @@ final class DefaultStreetLeg implements StreetLeg {
       ).generateSteps();
     }
     return steps;
+  }
+
+  @Override
+  public List<StreetTrafficNotice> trafficNotices(long timeShiftMillis) {
+    return path.trafficNotices(timeShiftMillis);
   }
 
   @Override

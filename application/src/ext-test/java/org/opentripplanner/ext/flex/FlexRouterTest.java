@@ -16,6 +16,7 @@ import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.flex.template.FlexServiceDate;
 import org.opentripplanner.ext.flex.trip.FlexTrip;
 import org.opentripplanner.framework.application.OTPFeature;
+import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.streetdetails.internal.DefaultStreetDetailsRepository;
 import org.opentripplanner.street.service.streetdetails.internal.DefaultStreetDetailsService;
@@ -139,7 +140,7 @@ class FlexRouterTest {
       new DefaultStreetDetailsService(new DefaultStreetDetailsRepository()),
       FlexParameters.defaultValues(),
       tripRequest,
-      requestedTime,
+      StreetSearchRequest.of().withStartTime(requestedTime).build(),
       null,
       0,
       2,

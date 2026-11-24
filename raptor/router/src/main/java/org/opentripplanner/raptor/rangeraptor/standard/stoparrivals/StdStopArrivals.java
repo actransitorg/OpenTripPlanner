@@ -1,5 +1,8 @@
 package org.opentripplanner.raptor.rangeraptor.standard.stoparrivals;
 
+import java.util.HashMap;
+import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.opentripplanner.raptor.api.model.RaptorAccessEgress;
 import org.opentripplanner.raptor.api.view.TransitArrival;
 import org.opentripplanner.raptor.rangeraptor.internalapi.SingleCriteriaStopArrivals;
@@ -8,6 +11,8 @@ import org.opentripplanner.raptor.rangeraptor.standard.internalapi.BestNumberOfT
 import org.opentripplanner.raptor.rangeraptor.standard.internalapi.DestinationArrivalListener;
 import org.opentripplanner.raptor.rangeraptor.support.IntArraySingleCriteriaArrivals;
 import org.opentripplanner.raptor.rangeraptor.transit.EgressPaths;
+import org.opentripplanner.raptor.spi.RaptorTransfer;
+import org.opentripplanner.raptor.spi.RaptorTransfer.ResolvedRegular;
 import org.opentripplanner.raptor.spi.RaptorTripSchedule;
 
 /**
@@ -17,6 +22,11 @@ public final class StdStopArrivals<T extends RaptorTripSchedule> implements Best
 
   /** Arrivals by round and stop - [round][stop] */
   private final StopArrivalState<T>[][] arrivals;
+
+  // Allocate only for searches that actually select a time-dependent street path.
+  @Nullable
+  private Map<Long, ResolvedRegular> resolvedTransfers;
+
   private int round;
 
   public StdStopArrivals(int nRounds, int nStops, WorkerLifeCycle lifeCycle) {
@@ -72,6 +82,9 @@ public final class StdStopArrivals<T extends RaptorTripSchedule> implements Best
 
   void setAccessTime(int time, RaptorAccessEgress access, boolean bestTime) {
     final int stop = access.stop();
+    if (bestTime) {
+      clearResolvedTransfer(stop);
+    }
     var existingArrival = getOrCreateStopIndex(round, stop);
 
     if (existingArrival instanceof AccessStopArrivalState) {
@@ -91,9 +104,41 @@ public final class StdStopArrivals<T extends RaptorTripSchedule> implements Best
    * transfer time
    */
   void transferToStop(int fromStop, int toStop, int arrivalTime) {
+    transferToStop(fromStop, toStop, arrivalTime, null);
+  }
+
+  void transferToStop(
+    int fromStop,
+    int toStop,
+    int arrivalTime,
+    @Nullable RaptorTransfer transfer
+  ) {
+    if (transfer instanceof ResolvedRegular resolved) {
+      if (resolvedTransfers == null) {
+        resolvedTransfers = new HashMap<>();
+      }
+      resolvedTransfers.put(transferKey(round, toStop), resolved);
+    } else {
+      clearResolvedTransfer(toStop);
+    }
     var state = getOrCreateStopIndex(round, toStop);
 
     state.transferToStop(fromStop, arrivalTime);
+  }
+
+  @Nullable
+  public ResolvedRegular resolvedTransfer(int round, int stop) {
+    return resolvedTransfers == null ? null : resolvedTransfers.get(transferKey(round, stop));
+  }
+
+  private void clearResolvedTransfer(int stop) {
+    if (resolvedTransfers != null) {
+      resolvedTransfers.remove(transferKey(round, stop));
+    }
+  }
+
+  private static long transferKey(int round, int stop) {
+    return ((long) round << 32) | Integer.toUnsignedLong(stop);
   }
 
   void transitToStop(int stop, int time, int boardStopPosition, T trip, boolean bestTime) {
@@ -102,6 +147,7 @@ public final class StdStopArrivals<T extends RaptorTripSchedule> implements Best
     state.arriveByTransit(time, boardStopPosition, trip);
 
     if (bestTime) {
+      clearResolvedTransfer(stop);
       state.setBestTimeTransit(time);
     }
   }

@@ -63,7 +63,7 @@ public class StopsCursor<T extends RaptorTripSchedule> {
   public Transfer<T> fictiveTransfer(int round, int fromStop, int toStop, int arrivalTime) {
     StopArrivalState<T> arrival = StopArrivalState.create();
     arrival.transferToStop(fromStop, arrivalTime);
-    return new Transfer<>(round, toStop, arrival, this);
+    return new Transfer<>(round, toStop, arrival, this, null);
   }
 
   /**
@@ -109,7 +109,7 @@ public class StopsCursor<T extends RaptorTripSchedule> {
       if (arrival.arrivedByAccessOnStreet()) {
         return newAccessViewByExactArrivalTime(round, arrival.time(), arrival.accessPathOnStreet());
       } else if (arrival.arrivedByTransfer()) {
-        return new Transfer<>(round, stop, arrival, this);
+        return new Transfer<>(round, stop, arrival, this, arrivals.resolvedTransfer(round, stop));
       }
     }
     // On on-board arrivals can always be used, we do not care what the *stopReachedOnBoard* is.
@@ -136,7 +136,7 @@ public class StopsCursor<T extends RaptorTripSchedule> {
     if (arrival.arrivedByAccessOnStreet()) {
       return newAccessView(round, arrival.accessPathOnStreet(), nextTransitLeg);
     } else if (arrival.arrivedByTransfer()) {
-      return new Transfer<>(round, stop, arrival, this);
+      return new Transfer<>(round, stop, arrival, this, arrivals.resolvedTransfer(round, stop));
     } else if (arrival.arrivedByAccessOnBoard()) {
       return newAccessView(round, arrival.accessPathOnBoard(), nextTransitLeg);
     } else if (arrival.arrivedByTransit()) {

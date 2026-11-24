@@ -544,7 +544,13 @@ public class PathBuilderLeg<T extends RaptorTripSchedule> {
     } else {
       throw new IllegalStateException("Unexpected leg type before TransferLeg: " + this);
     }
-    setTime(newFromTime, newFromTime + asTransferLeg().durationInSeconds);
+    var transfer = asTransferLeg().viaTransfer;
+    if (transfer == null) {
+      setTime(newFromTime, newFromTime + asTransferLeg().durationInSeconds);
+    } else {
+      newFromTime = transfer.departureAfter(newFromTime);
+      setTime(newFromTime, transfer.arrivalAfter(newFromTime));
+    }
   }
 
   private void timeShiftEgressTime(RaptorSlackProvider slackProvider) {

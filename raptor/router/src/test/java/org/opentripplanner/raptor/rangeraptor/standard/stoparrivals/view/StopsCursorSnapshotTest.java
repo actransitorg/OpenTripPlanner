@@ -1,6 +1,7 @@
 package org.opentripplanner.raptor.rangeraptor.standard.stoparrivals.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +16,7 @@ import org.opentripplanner.raptor.rangeraptor.lifecycle.LifeCycleSubscriptions;
 import org.opentripplanner.raptor.rangeraptor.standard.stoparrivals.StdStopArrivals;
 import org.opentripplanner.raptor.rangeraptor.standard.stoparrivals.StdStopArrivalsState;
 import org.opentripplanner.raptor.rangeraptor.transit.ForwardTransitCalculator;
+import org.opentripplanner.raptor.spi.RaptorTransfer;
 
 /**
  * The stop-arrival state is mutable and reused by the following Range Raptor iterations. An
@@ -80,6 +82,26 @@ class StopsCursorSnapshotTest implements RaptorTestConstants {
     assertEquals(0, arrival.transitPath().boardStopPosition());
     assertEquals(TRIP_1.arrival(1), arrival.arrivalTime());
     assertEquals(PathLegType.ACCESS, arrival.previous().arrivedBy());
+  }
+
+  @Test
+  void resolvedStreetPathSurvivesOnlyInTheWinningSnapshot() {
+    record Resolved(
+      int stop,
+      int durationInSeconds,
+      int c1
+    ) implements RaptorTransfer.ResolvedRegular {}
+    state.setAccessTime(FIVE_MIN, TestAccessEgress.walk(STOP_B, 60), true);
+    lifeCycle.prepareForNextRound(1);
+    state.setNewBestTransitTime(STOP_C, TRIP_1.arrival(1), 0, TRIP_1, true);
+    var resolved = new Resolved(STOP_D, 120, 500);
+    state.setNewBestTransferTime(STOP_C, TRIP_1.arrival(1) + 120, resolved);
+    var snapshot = cursor.stop(1, STOP_D, false);
+
+    state.setNewBestTransferTime(STOP_C, T00_40, TestTransfer.transfer(STOP_D, 300));
+    assertSame(resolved, snapshot.retainedTransfer());
+    assertNull(snapshot.viaTransfer());
+    assertNull(cursor.stop(1, STOP_D, false).retainedTransfer());
   }
 
   @Test

@@ -74,6 +74,12 @@ final class ViaStopArrival<T extends RaptorTripSchedule> extends TransferStopArr
   @Override
   @Nullable
   public RaptorTransfer viaTransfer() {
+    return viaTransfer instanceof RaptorTransfer.ResolvedRegular ? null : viaTransfer;
+  }
+
+  @Override
+  @Nullable
+  public RaptorTransfer retainedTransfer() {
     return viaTransfer;
   }
 
