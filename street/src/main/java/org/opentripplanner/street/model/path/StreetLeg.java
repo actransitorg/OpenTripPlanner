@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.street.model.elevation.ElevationProfile;
 import org.opentripplanner.street.model.path.step.StreetStep;
+import org.opentripplanner.street.model.traffic.StreetTrafficNotice;
 import org.opentripplanner.street.search.TraverseMode;
 
 /**
@@ -42,6 +43,11 @@ public interface StreetLeg {
    * The turn-by-turn directions of this leg.
    */
   List<StreetStep> steps();
+
+  /** Traffic notices for the road segments of this leg at its displayed traversal time. */
+  default List<StreetTrafficNotice> trafficNotices(long timeShiftMillis) {
+    return List.of();
+  }
 
   /**
    * Whether the leg is traversed with a rented vehicle.

@@ -8,6 +8,7 @@ import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.street.model.elevation.ElevationProfile;
 import org.opentripplanner.street.model.path.step.StatesToStreetStepsMapper;
 import org.opentripplanner.street.model.path.step.StreetStep;
+import org.opentripplanner.street.model.traffic.StreetTrafficNotice;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.utils.lang.IntUtils;
 
@@ -137,6 +138,11 @@ final class DefaultStreetLeg implements StreetLeg {
       ).generateSteps();
     }
     return steps;
+  }
+
+  @Override
+  public List<StreetTrafficNotice> trafficNotices(long timeShiftMillis) {
+    return path.trafficNotices(timeShiftMillis);
   }
 
   @Override
