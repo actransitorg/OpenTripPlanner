@@ -14,7 +14,7 @@ import org.opentripplanner.updater.trip.shape.RealTimeTripShapeWriter;
 /**
  * Application-scoped factory for GTFS-RT trip update processing. Holds stable, application-lifetime
  * state and produces a per-task {@link GtfsRealTimeUpdateHandler} via
- * {@link #forUpdate(TimetableRepository)}.
+ * {@link #forUpdate(TimetableRepository, Supplier)}.
  */
 public class GtfsRealTimeTripUpdateAdapter {
 
@@ -49,6 +49,14 @@ public class GtfsRealTimeTripUpdateAdapter {
     TimetableRepository buffer,
     Supplier<ShapeRepository> shapeRepository
   ) {
+    return forUpdate(buffer, shapeRepository, false);
+  }
+
+  public GtfsRealTimeUpdateHandler forUpdate(
+    TimetableRepository buffer,
+    Supplier<ShapeRepository> shapeRepository,
+    boolean reconcileStopSequence
+  ) {
     var shapeWriter = new RealTimeTripShapeWriter(
       shapeRepository,
       new RealTimeTripShapeFactory(deduplicator)
@@ -57,6 +65,7 @@ public class GtfsRealTimeTripUpdateAdapter {
       buffer,
       shapeRepository,
       localDateNow,
+      reconcileStopSequence,
       new ScheduledTripHandler(
         transitRepository,
         buffer,
