@@ -910,6 +910,8 @@ type QueryType {
     from: Location!,
     "When true, real-time updates are ignored during this search."
     ignoreRealtimeUpdates: Boolean = false,
+    "Ignore road traffic events, work zones and observed speeds for this search. Transit realtime updates are independent."
+    ignoreStreetTraffic: Boolean = false,
     "When true, service journeys cancelled in scheduled route data will be included during this search."
     includePlannedCancellations: Boolean = false,
     "When true, service journeys cancelled by real-time updates will be included during this search."
@@ -1064,6 +1066,8 @@ type QueryType {
     dateTime: DateTime,
     "The start location"
     from: Location!,
+    "Ignore road traffic events, work zones and observed speeds for this search. Transit realtime updates are independent."
+    ignoreStreetTraffic: Boolean = false,
     "The preferable language to use for text targeted the end user. Note! The data quality is limited, only stop and quay names are translates, and not in all places of the API."
     locale: Locale = no,
     "The maximum number of trip patterns segment to return. Note! This reduces the number of trip patterns AFTER the OTP travel search is done in a post-filtering process. There is little/no performance gain in reducing the number of trip patterns returned. See also the trip meta-data on how to implement paging."

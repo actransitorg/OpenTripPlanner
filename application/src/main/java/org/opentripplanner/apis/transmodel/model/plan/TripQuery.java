@@ -30,6 +30,14 @@ public class TripQuery {
   public static final String ACCESS_EGRESS_PENALTY = "accessEgressPenalty";
   public static final String MAX_ACCESS_EGRESS_DURATION_FOR_MODE = "maxAccessEgressDurationForMode";
   public static final String MAX_DIRECT_DURATION_FOR_MODE = "maxDirectDurationForMode";
+  public static final GraphQLArgument IGNORE_STREET_TRAFFIC = GraphQLArgument.newArgument()
+    .name("ignoreStreetTraffic")
+    .description(
+      "Ignore road traffic events, work zones and observed speeds for this search. Transit realtime updates are independent."
+    )
+    .type(Scalars.GraphQLBoolean)
+    .defaultValueProgrammatic(false)
+    .build();
   public static final String TRIP_VIA_PARAMETER = "via";
   public static final String DOC_VIA = """
   The list of via locations the journey is required to visit. All locations are
@@ -61,6 +69,7 @@ public class TripQuery {
       )
       .type(new GraphQLNonNull(tripType))
       .withDirective(TransmodelDirectives.TIMING_DATA)
+      .argument(IGNORE_STREET_TRAFFIC)
       .argument(
         GraphQLArgument.newArgument()
           .name("dateTime")

@@ -68,6 +68,9 @@ public class LegacyRouteRequestMapper {
     callWith.argument("pageCursor", request::withPageCursorFromEncoded);
 
     request.withPreferences(preferences -> {
+      preferences.withStreet(street ->
+        callWith.argument("ignoreStreetTraffic", street::withIgnoreStreetTraffic)
+      );
       preferences.withBike(bike -> {
         callWith.argument("bikeReluctance", bike::withReluctance);
         callWith.argument("bikeSpeed", bike::withSpeed);

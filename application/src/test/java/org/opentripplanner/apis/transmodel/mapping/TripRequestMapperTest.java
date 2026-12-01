@@ -5,6 +5,7 @@ import static java.util.stream.Collectors.toList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.model.plan.TestItineraryBuilder.newItinerary;
 import static org.opentripplanner.utils.time.TimeUtils.time;
 
@@ -149,6 +150,12 @@ public class TripRequestMapperTest implements PlanTestConstants {
     // Same as max value for FLEXIBLE
     Map.of("streetMode", StreetMode.FLEXIBLE, "duration", MAX_FLEXIBLE)
   );
+
+  @Test
+  void ignoreStreetTraffic() {
+    var request = MAPPER.createRequest(executionContext(arguments("ignoreStreetTraffic", true)));
+    assertTrue(request.preferences().street().ignoreStreetTraffic());
+  }
 
   @Test
   public void testMaxAccessEgressDurationForMode() {

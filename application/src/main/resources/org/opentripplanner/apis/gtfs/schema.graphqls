@@ -1872,6 +1872,8 @@ type QueryType {
     heuristicStepsPerMainStep: Int @deprecated(reason : "Removed. Doesn't do anything."),
     "When true, real-time updates are ignored during this search. Default value: false"
     ignoreRealtimeUpdates: Boolean,
+    "Ignore road traffic events, work zones and observed speeds for this search. Transit realtime updates are independent."
+    ignoreStreetTraffic: Boolean = false,
     "An ordered list of intermediate locations to be visited."
     intermediatePlaces: [InputCoordinates] @deprecated(reason : "Not implemented"),
     """
@@ -5342,6 +5344,8 @@ input PlanStreetPreferencesInput {
   bicycle: BicyclePreferencesInput
   "Car related preferences."
   car: CarPreferencesInput
+  "Ignore road traffic events, work zones and observed speeds for this search. Transit realtime updates are independent."
+  ignoreStreetTraffic: Boolean = false
   "Scooter (kick or electrical) related preferences."
   scooter: ScooterPreferencesInput
   """

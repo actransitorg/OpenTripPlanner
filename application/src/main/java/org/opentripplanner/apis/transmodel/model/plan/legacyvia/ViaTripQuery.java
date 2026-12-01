@@ -14,6 +14,7 @@ import org.opentripplanner.apis.transmodel.model.DefaultRouteRequestType;
 import org.opentripplanner.apis.transmodel.model.EnumTypes;
 import org.opentripplanner.apis.transmodel.model.framework.TransmodelDirectives;
 import org.opentripplanner.apis.transmodel.model.framework.TransmodelScalars;
+import org.opentripplanner.apis.transmodel.model.plan.TripQuery;
 
 public class ViaTripQuery {
 
@@ -39,6 +40,7 @@ public class ViaTripQuery {
       .deprecate("Use the regular trip query with via stop instead.")
       .type(new GraphQLNonNull(viaTripType))
       .withDirective(TransmodelDirectives.TIMING_DATA)
+      .argument(TripQuery.IGNORE_STREET_TRAFFIC)
       .argument(
         GraphQLArgument.newArgument()
           .name("dateTime")

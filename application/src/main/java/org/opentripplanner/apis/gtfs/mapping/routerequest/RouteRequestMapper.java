@@ -147,6 +147,11 @@ public class RouteRequestMapper {
       return;
     }
 
+    if (args.getGraphQLIgnoreStreetTraffic() != null) {
+      preferences.withStreet(street ->
+        street.withIgnoreStreetTraffic(args.getGraphQLIgnoreStreetTraffic())
+      );
+    }
     preferences.withBike(bicycle ->
       setBicyclePreferences(bicycle, args.getGraphQLBicycle(), environment)
     );
