@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic station transfer. The short sidewalk and the outer walkway connect the same stops. -->
+<osm version="0.6" generator="OTP test">
+  <node id="1" lat="37.8500" lon="-122.2500"/>
+  <node id="2" lat="37.8500" lon="-122.2487"/>
+  <node id="3" lat="37.8524" lon="-122.2500"/>
+  <node id="4" lat="37.8524" lon="-122.2487"/>
+  <node id="5" lat="37.8500" lon="-122.3500"/>
+  <node id="6" lat="37.8510" lon="-122.3500"/>
+  <node id="7" lat="37.8500" lon="-122.1500"/>
+  <node id="8" lat="37.8510" lon="-122.1500"/>
+  <way id="101">
+    <nd ref="1"/><nd ref="2"/>
+    <tag k="highway" v="footway"/><tag k="footway" v="sidewalk"/><tag k="name" v="Station Walk"/>
+  </way>
+  <way id="102">
+    <nd ref="1"/><nd ref="3"/><nd ref="4"/><nd ref="2"/>
+    <tag k="highway" v="footway"/><tag k="name" v="Outer Walk"/>
+  </way>
+  <way id="103"><nd ref="5"/><nd ref="6"/><tag k="highway" v="residential"/></way>
+  <way id="104"><nd ref="7"/><nd ref="8"/><tag k="highway" v="residential"/></way>
+</osm>

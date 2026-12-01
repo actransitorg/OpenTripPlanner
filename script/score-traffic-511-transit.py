@@ -162,21 +162,28 @@ def read_trials(path, skipped):
 
 def outcomes(archive, trials):
     wanted = {t.key for t in trials}
+    days = {t.day for t in trials}
     indexed = {}
     with zipfile.ZipFile(archive) as gtfs:
         for row in table(gtfs, "stop_observations.txt"):
-            day, trip = row["trip_start_date"], row["trip_id"]
+            # The regional archive calls the arrival end of a hop "to_stop_id".
+            day = (
+                row["service_date"] if "service_date" in row else row["trip_start_date"]
+            )
             if (
-                row["schedule_relationship"] not in ("", "0", "SCHEDULED")
+                day not in days
+                or row["schedule_relationship"] not in ("", "0", "SCHEDULED")
                 or not row["observed_arrival_time"]
                 or not row["scheduled_arrival_time"]
             ):
                 continue
+            trip = row["trip_id"]
+            stop = row["to_stop_id"] if "to_stop_id" in row else row["stop_id"]
             # 511 appends a hexadecimal hash to a trip in its historic regional feed. Match by
             # service date, stop sequence and stop ID too. Ambiguous rows cannot be scored.
             daily_trip = re.sub(r":[0-9a-fA-F]{6,64}$", "", trip)
             for trial_trip in {trip, daily_trip}:
-                key = (day, trial_trip, int(row["stop_sequence"]), row["stop_id"])
+                key = (day, trial_trip, int(row["stop_sequence"]), stop)
                 if key in wanted:
                     indexed[key] = (
                         None

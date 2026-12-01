@@ -1,0 +1,3 @@
+route_id,agency_id,route_short_name,route_type
+train,TEST,T,2
+bus,TEST,B,3

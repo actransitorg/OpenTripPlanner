@@ -1,0 +1,11 @@
+trip_id,arrival_time,departure_time,stop_id,stop_sequence
+rail,08:20:00,08:20:00,origin,1
+rail,08:30:00,08:30:00,platform,2
+early,08:34:00,08:34:00,bay,1
+early,08:44:00,08:44:00,destination,2
+late,08:42:00,08:42:00,bay,1
+late,08:52:00,08:52:00,destination,2
+reopened,09:20:00,09:20:00,origin,1
+reopened,09:30:00,09:30:00,platform,2
+next,09:34:00,09:34:00,bay,1
+next,09:44:00,09:44:00,destination,2

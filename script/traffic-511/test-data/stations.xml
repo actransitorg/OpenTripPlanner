@@ -1,0 +1,10 @@
+<pems>
+  <district id="4">
+    <vds id="400075" name="West St off ramp" type="ML" county_id="1" city_id="53000" freeway_id="580" freeway_dir="E" lanes="6" cal_pm="45.56" abs_pm="61.493" latitude="37.82576" longitude="-122.275143" last_modified="04/08/2017" />
+    <vds id="417212" name="35th St / Peralta UC" type="ML" county_id="1" city_id="53000" freeway_id="580" freeway_dir="E" lanes="5" cal_pm="45.94" abs_pm="61.873" latitude="37.82719" longitude="-122.281451" last_modified="11/18/2017" />
+    <vds id="420279" name="oppo Hollis St" type="ML" county_id="1" city_id="53000" freeway_id="580" freeway_dir="E" lanes="5" cal_pm="46.15" abs_pm="62.083" latitude="37.826861" longitude="-122.285019" last_modified="11/18/2017" />
+    <vds id="400815" name="West St off ramp" type="ML" county_id="1" city_id="53000" freeway_id="580" freeway_dir="W" lanes="6" cal_pm="45.56" abs_pm="61.645" latitude="37.825941" longitude="-122.275114" last_modified="04/08/2017" />
+    <vds id="417234" name="oppo 35th St / Peralta UC" type="ML" county_id="1" city_id="53000" freeway_id="580" freeway_dir="W" lanes="5" cal_pm="45.95" abs_pm="62.035" latitude="37.827489" longitude="-122.281915" last_modified="11/18/2017" />
+    <vds id="420298" name="Hollis St" type="ML" county_id="1" city_id="53000" freeway_id="580" freeway_dir="W" lanes="5" cal_pm="46.15" abs_pm="62.235" latitude="37.827101" longitude="-122.285308" last_modified="11/18/2017" />
+  </district>
+</pems>

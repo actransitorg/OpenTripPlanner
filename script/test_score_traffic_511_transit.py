@@ -187,6 +187,22 @@ class ReplayTest(unittest.TestCase):
             rejected = Counter()
             trials = scorer["read_trials"](trials_path, rejected)
             actuals = scorer["outcomes"](archive, trials)
+            # The November 2026 511 archive names the date and both ends of the hop.
+            regional_archive = directory / "regional-so.zip"
+            header = observations[0].replace(
+                "trip_start_date,stop_id", "service_date,from_stop_id,to_stop_id"
+            )
+            with zipfile.ZipFile(regional_archive, "w") as shape:
+                shape.writestr(
+                    "stop_observations.txt",
+                    header
+                    + "".join(
+                        row.replace(",AC:1,3,", ",AC:previous,AC:1,3,")
+                        for row in observations[1:]
+                    ),
+                )
+            self.assertTrue(actuals)
+            self.assertEqual(actuals, scorer["outcomes"](regional_archive, trials))
             report = scorer["score"](trials, actuals, "20260702", 1, 120, rejected)
             self.assertEqual(
                 1, report["excluded"]["removed or non-scheduled trip/stop"]

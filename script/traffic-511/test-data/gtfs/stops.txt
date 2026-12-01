@@ -1,0 +1,5 @@
+stop_id,stop_name,stop_lat,stop_lon,wheelchair_boarding
+origin,Origin,37.8500,-122.3500,1
+platform,Train platform,37.8500,-122.2500,1
+bay,Bus bay,37.8500,-122.2487,1
+destination,Destination,37.8500,-122.1500,1
