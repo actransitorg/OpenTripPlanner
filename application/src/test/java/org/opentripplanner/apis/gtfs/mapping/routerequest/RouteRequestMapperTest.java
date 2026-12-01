@@ -4,6 +4,7 @@ import static graphql.Assert.assertTrue;
 import static java.util.Map.entry;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -21,11 +22,37 @@ import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.model.plan.paging.cursor.PageCursor;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.preference.ItineraryFilterDebugProfile;
+import org.opentripplanner.street.model.traffic.StreetTrafficSnapshot;
 
 class RouteRequestMapperTest {
 
   private static final Locale LOCALE = Locale.GERMAN;
   private final _RouteRequestTestContext testCtx = _RouteRequestTestContext.of(LOCALE);
+
+  @Test
+  void ignoreStreetTrafficOnlyForTheRequestedSearch() {
+    var snapshot = new StreetTrafficSnapshot() {};
+    var args = testCtx.basicRequest();
+    var defaultRequest = RouteRequestMapper.toRouteRequest(
+      testCtx.executionContext(args),
+      testCtx.context()
+    );
+    assertSame(
+      snapshot,
+      defaultRequest.copyOf().withStreetTraffic(snapshot).buildRequest().streetTraffic()
+    );
+
+    for (boolean ignore : List.of(true, false)) {
+      args.put("preferences", Map.of("street", Map.of("ignoreStreetTraffic", ignore)));
+      var request = RouteRequestMapper.toRouteRequest(
+        testCtx.executionContext(args),
+        testCtx.context()
+      );
+      var pinned = request.copyOf().withStreetTraffic(snapshot).buildRequest();
+      assertSame(ignore ? StreetTrafficSnapshot.NONE : snapshot, pinned.streetTraffic());
+      assertEquals(defaultRequest.preferences().transit(), pinned.preferences().transit());
+    }
+  }
 
   @Test
   void testMinimalArgs() {

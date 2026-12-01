@@ -119,7 +119,9 @@ public class RouteRequest implements Serializable {
     this.preferences = builder.preferences;
     this.numItineraries = builder.numItineraries;
     this.defaultRequest = builder.defaultRequest;
-    this.streetTraffic = builder.streetTraffic;
+    this.streetTraffic = preferences.street().ignoreStreetTraffic()
+      ? StreetTrafficSnapshot.NONE
+      : builder.streetTraffic;
 
     validate();
   }

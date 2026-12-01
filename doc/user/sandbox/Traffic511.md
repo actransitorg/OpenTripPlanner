@@ -318,10 +318,95 @@ endpoint. [Caltrans PeMS](https://pems.dot.ca.gov/)
    }
    ```
 
-4. Repeat the request against the same graph and transit feeds with the replay updater removed.
-   For a closures-only comparison, set `"includeSpeeds": false` on the replay updater. The
-   default is `true`. Compare the street geometry, elapsed time and connections. Keep synthetic fixtures in CI and
-   store authenticated captures in the operator's data directory.
+4. Run the [GraphQL comparison](#compare-two-graphql-requests) against the replay. For a
+   separate run that excludes PeMS speeds but includes 511 events and work zones, set
+   `"includeSpeeds": false` on the replay updater. Its default is `true`. Keep synthetic
+   fixtures in CI and store authenticated captures in the operator's data directory.
+
+## How road conditions affect itinerary cost
+
+Traffic511 applies the following rules when OTP evaluates a street at the time the traveler
+would use it. Lower `generalizedCost` means a less costly itinerary under the request's
+preferences. Traffic511 has no separate uncertainty score or fixed penalty per work zone.
+
+| Road evidence | Effect during routing |
+| --- | --- |
+| Matched full closure | The affected section is unavailable while the closure is active. A roadway closure affects driving, a sidewalk closure affects walking (including wheelchair travel), and a bike-lane closure affects cycling and scooters. The traveler may take a detour or lose a connection. |
+| Explicit 511 delay | For a matched road movement with a known direction and a single time interval, OTP spreads the reported delay across the matched length. Driving half that length during the active interval incurs half the reported delay. |
+| Fresh PeMS speed | On the covered freeway section, OTP uses the slower of the normal driving speed and the applicable measured speed. It accounts for the portion of the edge and time window covered. Overlapping reports of congestion use the slowest applicable speed from the sources, so duplicate reports do not add the same delay twice. |
+| Advisory or partial lane restriction | A matched report can produce a notice with zero added cost. A partial lane restriction alone supplies no delay estimate. A uniquely located point report is also advisory. |
+
+For example, driving 300 m at 15 m/s takes 20 seconds. A measurement of 10 m/s over that
+whole section raises the time to 30 seconds. With car reluctance of 2, those extra 10 seconds
+add 20 units of generalized cost if the rest of the itinerary is identical. A closure can
+produce a different route entirely. Transit access, transfers, or egress can change, while
+on-board scheduled transit times come from the timetable and agency realtime predictions.
+
+## Compare two GraphQL requests
+
+Send this query twice to `/otp/gtfs/v1` on the same router. Supply the same origin,
+destination and departure time from a replay with a known active report. Set `$ignore` to
+`false` for traffic-aware routing and `true` for the baseline. Omitting the preference uses
+available road conditions. Both runs use the same transit realtime settings.
+
+```graphql
+query CompareRoadTraffic(
+  $from: PlanLabeledLocationInput!
+  $to: PlanLabeledLocationInput!
+  $depart: OffsetDateTime!
+  $ignore: Boolean!
+) {
+  planConnection(
+    origin: $from
+    destination: $to
+    dateTime: { earliestDeparture: $depart }
+    modes: { direct: [CAR], directOnly: true }
+    preferences: { street: { ignoreStreetTraffic: $ignore } }
+  ) {
+    edges {
+      node {
+        duration
+        generalizedCost
+        legs {
+          mode
+          legGeometry { points }
+          streetTrafficNotices { source sourceId basis summary reportedAt }
+        }
+      }
+    }
+  }
+}
+```
+
+Each location variable accepts `{"location":{"coordinate":{"latitude":37.83,"longitude":-122.29}}}`.
+Use different endpoints on opposite sides of the affected section. For a multimodal test, use
+your normal transit and street modes and compare the connections as well. On GTFS `plan` and
+Transmodel `trip` or `viaTrip`, pass `ignoreStreetTraffic` as a top-level query argument.
+
+### Reading notices in a client
+
+Both APIs deliver notices in the trip response when the client selects `streetTrafficNotices`
+on a leg. Each item has four required strings. `source` names the publisher, `sourceId`
+identifies its event or detector within that source, `summary` describes the condition, and
+`basis` identifies the kind of evidence. The optional `reportedAt` timestamp gives the
+source publication or observation time.
+
+| Exact `basis` string | Meaning for a consumer |
+| --- | --- |
+| `ADVISORY` | A 511 event or work-zone report applies to this leg. Clients can display the advisory even when travel time and cost match the baseline. |
+| `REPORTED_DELAY` | A 511 Traffic Events report specifies a delay. The notice identifies the report. Geometry, direction and timing determine how much delay OTP can apply. |
+| `FULL_CLOSURE` | The source classifies the affected roadway, sidewalk or bike lane as closed. When OTP enforces the closure, the returned path avoids the closed section during the active interval. |
+| `MEASURED_SPEED` | A Caltrans PeMS detector reported a speed below the graph's road speed on a section of this driving leg. |
+
+Consumers can trigger events by matching these case-sensitive `basis` strings and use
+`summary` as a display fallback for future values. Use `source` together with `sourceId`
+to recognize the same report across itineraries. Current source strings are
+`511 Traffic Events`, `511 WZDx` and `Caltrans PeMS`.
+
+A leg with no applicable notices returns `[]`. The baseline also returns `[]` because
+the request ignores the road snapshot. A traffic-aware detour can have an empty list too.
+Notices describe the traveled path, so a closure on a street that OTP avoided can explain
+a geometry change without appearing on the returned leg.
 
 ## Interpreting results
 
@@ -330,9 +415,6 @@ endpoint. [Caltrans PeMS](https://pems.dot.ca.gov/)
 - The PeMS matcher uses mainline stations with positive speeds and samples and at least 50%
   observed data. Coverage is bounded by the mapped edge, nearby stations, and distance from the
   detector. Unsupported and stale observations fall back to the graph's car speeds.
-- In either GraphQL API, request `streetTrafficNotices { source sourceId basis summary reportedAt }`
-  on a leg for the evidence along the traveled path. Use the regional GTFS-Realtime feeds for
-  agency predictions, cancellations and service alerts.
 - Display linked “data provided by 511.org” attribution next to end-user results. The data
   agreement also requests documentation of public use within 30 days of launch.
   [511 Data Disseminator Agreement](https://511.org/sites/default/files/2026-04/511_Data_Agreement_Final_2026.pdf)

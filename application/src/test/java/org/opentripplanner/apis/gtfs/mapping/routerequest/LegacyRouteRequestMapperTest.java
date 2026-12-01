@@ -114,6 +114,13 @@ class LegacyRouteRequestMapperTest implements PlanTestConstants {
   }
 
   @Test
+  void ignoreStreetTraffic() {
+    var args = decorateWithRequiredParams(Map.of("ignoreStreetTraffic", true));
+    var request = LegacyRouteRequestMapper.toRouteRequest(executionContext(args), CONTEXT);
+    assertThat(request.preferences().street().ignoreStreetTraffic()).isTrue();
+  }
+
+  @Test
   void parkingFilters() {
     Map<String, Object> arguments = decorateWithRequiredParams(
       Map.ofEntries(

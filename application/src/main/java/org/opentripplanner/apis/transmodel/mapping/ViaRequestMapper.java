@@ -69,6 +69,13 @@ public class ViaRequestMapper {
       .withWheelchair(
         environment.getArgumentOrDefault("wheelchairAccessible", request.journey().wheelchair())
       )
+      .withPreferences(p ->
+        p.withStreet(street ->
+          street.withIgnoreStreetTraffic(
+            Boolean.TRUE.equals(environment.getArgument("ignoreStreetTraffic"))
+          )
+        )
+      )
       .withLocale(GraphQLUtils.getLocale(environment))
       .build();
   }

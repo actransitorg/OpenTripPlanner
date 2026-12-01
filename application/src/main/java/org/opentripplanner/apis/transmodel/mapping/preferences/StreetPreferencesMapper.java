@@ -13,6 +13,10 @@ public class StreetPreferencesMapper {
     DataFetchingEnvironment environment,
     StreetPreferences defaultPreferences
   ) {
+    Boolean ignoreStreetTraffic = environment.getArgument("ignoreStreetTraffic");
+    if (ignoreStreetTraffic != null) {
+      street.withIgnoreStreetTraffic(ignoreStreetTraffic);
+    }
     street.withAccessEgress(ae -> {
       ae.withPenalty(b ->
         PenaltyForStreetModeType.mapPenaltyToDomain(b, environment, TripQuery.ACCESS_EGRESS_PENALTY)
