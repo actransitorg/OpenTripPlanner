@@ -87,11 +87,11 @@ and the live `traffic-511` Java updater require two environment variables.
 | `ACTRANSIT_CACHE_BASE_URL` | The environment's absolute HTTPS 511 feed prefix, including the path through `/feeds/511`. A trailing slash is optional. Omit credentials, query parameters and fragments. |
 | `ACTRANSIT_CACHE_API_KEY` | The AC Transit Cache **client key** provisioned for OTP in that environment. The clients send it in the `X-Api-Key` header. An upstream `511_API_KEY` belongs to the cache collector. |
 
-Set both variables in the process environment, or create a local `.env` file in the directory
-where you run the commands. Replace both placeholders with your deployment values.
+For the AC Transit test cache, use the following feed prefix and your test cache client key.
+Set both variables in the process environment or in the local `.env` used by the commands below.
 
 ```dotenv
-ACTRANSIT_CACHE_BASE_URL=https://cache.example.invalid/cache/v1/feeds/511
+ACTRANSIT_CACHE_BASE_URL=https://testapi.actransit.org/cache/v1/feeds/511
 ACTRANSIT_CACHE_API_KEY=<OTP cache client key>
 ```
 
