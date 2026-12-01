@@ -1,0 +1,6 @@
+route_id,service_id,trip_id,wheelchair_accessible
+train,test,rail,1
+train,test,reopened,1
+bus,test,early,1
+bus,test,late,1
+bus,test,next,1

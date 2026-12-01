@@ -153,11 +153,105 @@ provides transit service and alerts. A confirmed closure of the bridge's shared-
 requires separate facility evidence. The published bridge guide links closure notices and
 transit options. [511 bridge guide](https://511.org/travel/biking-walking/access/bridges) · [WZDx 4.1 lane types](https://raw.githubusercontent.com/usdot-jpo-ode/wzdx/main/schemas/4.1/RoadEventFeature.json)
 
-## Evaluation status
+## December 1 follow-up
 
-The RG comparisons exercise the normal trip-planning and stop-time APIs. Road-based bus arrival
-estimates are evaluated offline. Qualifying a corridor requires earlier training captures and
-independent, date-matched observations. Regionwide accuracy, the signed interchange detour,
-the shared-use bridge crossing and deployment acceptance remain open.
+### Reproduce the GraphQL A/B test
+
+From the repository root, run the following with the shaded JAR built from this branch.
+The test starts a local server, loads a saved graph and issues paired requests to
+`/otp/gtfs/v1`. The fixture contains synthetic Horton and station closures and a real
+December 1 PeMS measurement. The run uses local files and requires no feed credentials.
+
+```shell
+uv run script/traffic-511/test_graphql_replay.py otp-shaded/target/otp-shaded-2.11.0-SNAPSHOT.jar
+```
+
+| Request (Pacific) | `ignoreStreetTraffic: true` | Traffic enabled |
+| --- | --- | --- |
+| Horton Street, depart or arrive at 08:30 | 28 s | 77 s via Hubbard Street. Both arms return to 28 s after reopening. |
+| Transfer from train to bus, depart at 08:15 or arrive by 08:59 | Walk 85 s on Station Walk and board the 08:34 bus | Walk 480 s on Outer Walk and board the 08:42 bus. The 09:30 transfer uses Station Walk again. |
+| Westbound I-580 at Peralta Street, depart at 08:55 | 7 s, generalized cost 15, empty notices | 17 s, generalized cost 36, same geometry. The leg carries `MEASURED_SPEED` with source ID `417234`. At 09:05 the reading has expired. |
+
+Caltrans station 417234 reported 25.1 mph at 08:30 with 60% observed data. Of the
+3,905 District 4 station records, 1,251 mainline stations had a positive speed, positive
+sample count and at least 50% observed data. On the previously reviewed eastbound I-80
+route F section, station 401892 reported 0% observed. Both arms returned 14 s there.
+These checks establish when a measurement changes a trip. Scoring the car travel-time
+error still requires independently observed crossings of the same gates during the forecast.
+[Caltrans PeMS downloads](https://pems.dot.ca.gov/)
+
+The two small OSM extracts in `script/traffic-511/test-data` contain road geometry
+© OpenStreetMap contributors, available under the ODbL. The Horton fixture uses roads
+from the November 24 Oakland extract. The Peralta fixture uses roads around OSM way
+`28411014` from the December 1 map download. The adjacent PeMS station rows come from
+the public station directory and District 4 five-minute feed captured at 08:43:47 Pacific.
+The station layout and timetable were constructed for this test.
+[OpenStreetMap attribution and license](https://www.openstreetmap.org/copyright)
+
+### Signed Oakland detour and Richmond–San Rafael crossing
+
+Expanding the Oakland graph west to the toll plaza exposed the parking-lot entrance,
+circulation roads and eastbound return ramp. A car street search anchored to OSM vertices
+`99569399` and `30362587` returned **57 s over 1,392 m** with traffic ignored. With the
+existing overnight closure fixture active at 00:15, it returned **249 s over 4,952 m**
+in both search directions. The path took the parking-lot exit (way `264089190`), followed
+the one-way circulation aisles and rejoined eastbound I-80 on way `32661312`. This matches
+the published detour movement. Starting at a latitude and longitude at the fork also
+allowed OTP to start on a nearby surface street, so the freeway check used exact vertices.
+[Caltrans signed detour](https://dot.ca.gov/caltrans-near-me/district-4/d4-news/2023-04-26-wb580-eb80-interchange-closure)
+
+The December 1 WZDx capture contained 322 features. The report naming the Richmond–San
+Rafael Bridge described eastbound right-shoulder work. MTC separately lists the shared-use
+path as closed on Tuesday morning and open on Friday morning. Between the ends of OSM
+way `746840097`, OTP offered a 1,299 s bike crossing and a 4,811 s walking or wheelchair
+crossing at 09:00 on **both** days, with either value of the switch. **The Tuesday trips
+conflict with the published operating hours.** A consumer cannot infer availability of
+this path from that shoulder report. Bridge acceptance requires routing against the
+facility's operating calendar, including holidays, and testing the applicable transit
+alternatives during closures.
+[MTC path hours, holiday exceptions and shuttle schedule](https://mtc.ca.gov/operations/programs-projects/bridges/richmond-san-rafael-bridge/richmond-san-rafael-bridge-path)
+
+### Observed bus arrivals
+
+The November regional stop-observations archive supplied outcomes for the 08:56:10
+November 24 forecast. We selected all scheduled arrivals in the next 30 minutes on AC
+Transit routes 40, 57, 96, F and J. We matched the service day, trip, stop sequence,
+arrival stop and scheduled arrival. The scorer excluded 31 removed or non-scheduled
+trip/stops and 32 already-arrived or high-uncertainty outcomes.
+
+| Forecast | Arrivals | Median absolute error | 90th percentile |
+| --- | ---: | ---: | ---: |
+| Schedule | 748 | 98 s | 302 s |
+| Agency prediction when available, otherwise schedule | 748 | 65 s | 249 s |
+
+The retained arrivals covered 44 trips, with explicit predictions for 733 arrivals.
+These are stop-level errors from one morning. The archive can derive outcomes from
+final agency predictions or vehicle positions. This comparison had zero trips eligible for
+a trained road-delay estimate. Seven new December 1 captures paired AC Transit TripUpdates
+and VehiclePositions with PeMS between 08:54 and 09:01 Pacific. They cover two distinct
+five-minute PeMS intervals on one date. The road-delay experiment still needs qualifying
+detector history from five earlier comparable dates and separate training and holdout trips.
+[511 regional feeds](https://511.org/open-data/transit) · [511 historical archives](https://511.org/open-data/faqs)
+
+### Full Helsinki SpeedTest
+
+The repository's 408-case Helsinki workload ran on Java 25 with six processors, the fixed
+February 19 GTFS and OSM inputs, no road updater, and SpeedTest options
+`-p md -n 4 -i 3 -0`. Each revision built its own graph. Times below are the means of
+the last three sample means.
+
+| Build | End-to-end | RAPTOR worker | Cases matching repository expectations |
+| --- | ---: | ---: | ---: |
+| Pre-traffic control `415f885e93` | 121.0 ms | 62.7 ms | 186 / 408 |
+| Traffic branch with the GraphQL switch | 120.3 ms | 62.0 ms | 170 / 408 |
+
+A second independent graph build of the same traffic revision matched 187 / 408.
+Its output differed from the first traffic build in 114 cases, compared with 108 cases
+that differed between the first traffic build and the control. The similar timings
+showed no clear slowdown in this run. The golden-result check remains failing and
+the independent builds do not isolate a traffic-specific cause. This workload measures
+the default routing path. Load with an active regional traffic snapshot remains a
+separate deployment question.
+[OTP performance workload](../../../test/performance/README.md)
 
 [Operator and replay instructions](Traffic511.md)
