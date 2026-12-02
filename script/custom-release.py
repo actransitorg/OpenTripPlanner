@@ -842,7 +842,7 @@ def bump_release_ser_ver_id(latest_id):
 def read_major_version_from_pom(version_qualifier: str, revision: str):
     pom_xml = execute('git', 'show', f'{revision}:{POM_FILE_NAME}').stdout
     token_ptn = re.compile(r'<version>(.*)</version>')
-    ver_ptn = re.compile(r'(\d+\.\d+\.\d+)-(' + version_qualifier + r'-\d+|SNAPSHOT)')
+    ver_ptn = re.compile(r'(\d+\.\d+\.\d+)-(' + version_qualifier + r'-\d+|(?:[\w.-]+-)?SNAPSHOT)')
 
     # Find the first <version>... in the pom_file.
     match = token_ptn.search(pom_xml)

@@ -42,8 +42,8 @@ case "${useJarShaded:-0}" in
       '
     ;;
   1)
-    if [[ ! -s "$repo_dir/otp-shaded/target/otp-shaded-2.11.0-SNAPSHOT.jar" ]]; then
-      echo "Missing otp-shaded/target/otp-shaded-2.11.0-SNAPSHOT.jar. Build the checkout first." >&2
+    if [[ ! -s "$repo_dir/otp-shaded/target/otp-shaded-2.11.0-511-SNAPSHOT.jar" ]]; then
+      echo "Missing otp-shaded/target/otp-shaded-2.11.0-511-SNAPSHOT.jar. Build the checkout first." >&2
       exit 1
     fi
     ;;
