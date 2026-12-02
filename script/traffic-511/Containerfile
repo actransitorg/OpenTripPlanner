@@ -9,11 +9,11 @@ ADD --keep-git-dir=true https://github.com/actransitorg/OpenTripPlanner.git#${OT
 RUN mvn -f client/pom.xml frontend:install-node-and-npm@install-node-and-npm \
     && export PATH="$PWD/client/target/frontend/node:$PATH" \
     && mvn -pl otp-shaded -am package -DskipTests \
-    && mv otp-shaded/target/otp-shaded-2.11.0-SNAPSHOT.jar app.jar
+    && mv otp-shaded/target/otp-shaded-2.11.0-511-SNAPSHOT.jar app.jar
 
 FROM scratch AS branch-usejarshaded-1
 WORKDIR /src
-COPY otp-shaded/target/otp-shaded-2.11.0-SNAPSHOT.jar app.jar
+COPY otp-shaded/target/otp-shaded-2.11.0-511-SNAPSHOT.jar app.jar
 COPY script/ script/
 
 FROM branch-usejarshaded-${useJarShaded} AS build

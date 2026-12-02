@@ -19,7 +19,7 @@ edits. The helper leaves the shaded JAR in `otp-shaded/target/` and tags the ima
 bash script/traffic-511/build_publish.sh
 ```
 
-If this checkout already has `otp-shaded/target/otp-shaded-2.11.0-SNAPSHOT.jar` built from
+If this checkout already has `otp-shaded/target/otp-shaded-2.11.0-511-SNAPSHOT.jar` built from
 the same revision, set `useJarShaded=1` to reuse it. To publish either build, log in to your
 registry and supply your own repository and tag with `--publish`.
 
@@ -72,7 +72,7 @@ $env:Path = (Resolve-Path 'client/target/frontend/node').Path + [IO.Path]::PathS
 mvn -pl otp-shaded -am package -DskipTests
 ```
 
-The result is `otp-shaded/target/otp-shaded-2.11.0-SNAPSHOT.jar`. To run tests and check
+The result is `otp-shaded/target/otp-shaded-2.11.0-511-SNAPSHOT.jar`. To run tests and check
 formatting as CI does, use `mvn test -PprettierCheck` in the same shell. If Spotless reports
 `Can't automatically determine npm executable`, check `npm --version` there. Running
 `mvn clean` removes the project-local toolchain, so run it before the setup commands.
@@ -164,7 +164,7 @@ Get-Content -LiteralPath .env | ForEach-Object {
 ```powershell
 $data = 'C:\otp-data'
 $java = Join-Path $env:JAVA_HOME 'bin\java.exe'
-$jar = (Resolve-Path 'otp-shaded/target/otp-shaded-2.11.0-SNAPSHOT.jar').Path
+$jar = (Resolve-Path 'otp-shaded/target/otp-shaded-2.11.0-511-SNAPSHOT.jar').Path
 $capture = 'org.opentripplanner.ext.traffic511.feed.Traffic511Capture'
 New-Item -ItemType Directory -Force $data | Out-Null
 Get-ChildItem script/traffic-511/config -File -Filter '*.json' | ForEach-Object {
@@ -182,7 +182,7 @@ Place the Bay Area OSM extract directly in `$data`. Start the refresh command in
 PowerShell window from the repository root. Wait for the three realtime files to appear.
 
 ```powershell
-& "$env:JAVA_HOME\bin\java.exe" -cp 'otp-shaded/target/otp-shaded-2.11.0-SNAPSHOT.jar' org.opentripplanner.ext.traffic511.feed.Traffic511Capture --refresh-transit 'C:\otp-data\511-live'
+& "$env:JAVA_HOME\bin\java.exe" -cp 'otp-shaded/target/otp-shaded-2.11.0-511-SNAPSHOT.jar' org.opentripplanner.ext.traffic511.feed.Traffic511Capture --refresh-transit 'C:\otp-data\511-live'
 ```
 
 Build the graph and serve it in the first window.

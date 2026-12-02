@@ -14,7 +14,7 @@ def main():
     )
     default_jar = (
         Path(__file__).resolve().parents[1]
-        / "otp-shaded/target/otp-shaded-2.11.0-SNAPSHOT.jar"
+        / "otp-shaded/target/otp-shaded-2.11.0-511-SNAPSHOT.jar"
     )
     jar = Path(os.environ.get("OTP_JAR", default_jar))
     if not jar.is_file():

@@ -163,7 +163,7 @@ The test starts a local server, loads a saved graph and issues paired requests t
 December 1 PeMS measurement. The run uses local files and requires no feed credentials.
 
 ```shell
-uv run script/traffic-511/test_graphql_replay.py otp-shaded/target/otp-shaded-2.11.0-SNAPSHOT.jar
+uv run script/traffic-511/test_graphql_replay.py otp-shaded/target/otp-shaded-2.11.0-511-SNAPSHOT.jar
 ```
 
 | Request (Pacific) | `ignoreStreetTraffic: true` | Traffic enabled |
