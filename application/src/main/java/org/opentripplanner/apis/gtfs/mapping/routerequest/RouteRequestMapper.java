@@ -23,6 +23,7 @@ import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.RouteRequestBuilder;
 import org.opentripplanner.routing.api.request.preference.ItineraryFilterPreferences;
 import org.opentripplanner.routing.api.request.preference.RoutingPreferencesBuilder;
+import org.opentripplanner.street.model.traffic.StreetTrafficSource;
 import org.opentripplanner.utils.time.DurationUtils;
 
 public class RouteRequestMapper {
@@ -148,6 +149,17 @@ public class RouteRequestMapper {
       return;
     }
 
+    if (args.getGraphQLStreetTrafficSources() != null) {
+      preferences.withStreet(street ->
+        street.withStreetTrafficSources(
+          args
+            .getGraphQLStreetTrafficSources()
+            .stream()
+            .map(s -> StreetTrafficSource.valueOf(s.name()))
+            .toList()
+        )
+      );
+    }
     if (args.getGraphQLIgnoreStreetTraffic() != null) {
       preferences.withStreet(street ->
         street.withIgnoreStreetTraffic(args.getGraphQLIgnoreStreetTraffic())

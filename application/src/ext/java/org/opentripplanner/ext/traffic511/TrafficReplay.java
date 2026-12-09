@@ -5,11 +5,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
-import org.opentripplanner.ext.traffic511.TrafficSnapshotPublisher.Source;
 import org.opentripplanner.ext.traffic511.TrafficSnapshotPublisher.Update;
 import org.opentripplanner.ext.traffic511.feed.PemsParser;
 import org.opentripplanner.ext.traffic511.feed.Traffic511Parser;
 import org.opentripplanner.street.model.traffic.StreetTrafficSnapshot;
+import org.opentripplanner.street.model.traffic.StreetTrafficSource;
 import org.opentripplanner.updater.StreetRealTimeUpdateContext;
 import org.opentripplanner.updater.spi.PollingGraphUpdater;
 import org.opentripplanner.updater.spi.PollingGraphUpdaterParameters;
@@ -60,14 +60,14 @@ public final class TrafficReplay extends PollingGraphUpdater<StreetRealTimeUpdat
         throw new IOException("Replay requires a complete Events dataset");
       }
       publisher.replace(
-        Source.EVENTS,
+        StreetTrafficSource.EVENTS,
         new Update(matcher.matchEvents(events.events()), Instant.MAX)
       );
     }
     try (var input = Files.newInputStream(dir.resolve("work-zones.json"))) {
       var feed = Traffic511Parser.readWorkZoneFeed(input);
       var roadEvents = publisher.replace(
-        Source.WORK_ZONES,
+        StreetTrafficSource.WORK_ZONES,
         new Update(matcher.matchEvents(feed.events()), feed.issuedAt().plus(params.maxAge()))
       );
       if (!params.includeSpeeds()) {
@@ -84,7 +84,7 @@ public final class TrafficReplay extends PollingGraphUpdater<StreetRealTimeUpdat
         matcher.matchSpeeds(stations, speeds, params.maxAge()),
         speeds.observedAt().plus(params.maxAge())
       );
-      return publisher.replace(Source.PEMS, update).apply(asOf);
+      return publisher.replace(StreetTrafficSource.PEMS, update).apply(asOf);
     }
   }
 }

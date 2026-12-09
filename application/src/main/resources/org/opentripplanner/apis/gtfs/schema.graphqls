@@ -837,6 +837,8 @@ type Itinerary {
   accessibilityScore: Float
   "Does the itinerary end without dropping off the rented bicycle:"
   arrivedAtDestinationWithRentedBicycle: Boolean
+  "Active closures or reported delays whose removal restores a different street path for this itinerary. Selecting this field runs additional routing comparisons."
+  avoidedStreetTrafficNotices: [StreetTrafficNotice!]!
   "Duration of the trip on this itinerary, in seconds."
   duration: Long
   "How much elevation is gained, in total, over the course of the itinerary, in meters."
@@ -1975,6 +1977,8 @@ type QueryType {
     used correctly to get meaningful itineraries).
     """
     startTransitTripId: String @deprecated(reason : "Not implemented"),
+    "Street traffic sources to use for routing. Omit to use all sources, or pass an empty list to disable all. ignoreStreetTraffic takes precedence."
+    streetTrafficSources: [StreetTrafficSource!],
     "Time of departure or arrival in format hh:mm:ss. Default value: current time"
     time: String,
     """
@@ -2944,10 +2948,14 @@ type StoptimesInPattern {
   stoptimes: [Stoptime]
 }
 
-"A source report that applies to a traveled street section."
+"A road event or speed observation identified by its publisher and source identifier."
 type StreetTrafficNotice {
   "How the source report applies, for example ADVISORY, REPORTED_DELAY or MEASURED_SPEED."
   basis: String!
+  "Closure extent supplied separately by the source, when available."
+  closureGeometry: GeoJson
+  "Source event geography or detector position, in GeoJSON longitude/latitude coordinates."
+  geometry: GeoJson
   "Time the source published or observed the condition, when available."
   reportedAt: OffsetDateTime
   "Publishing data source."
@@ -4428,6 +4436,16 @@ enum StopType {
   STOP
 }
 
+"Regional road data used in street routing."
+enum StreetTrafficSource {
+  "511 Traffic Events."
+  EVENTS
+  "Caltrans PeMS measured speeds."
+  PEMS
+  "511 WZDx work zones."
+  WORK_ZONES
+}
+
 """
 Transit modes include modes that are used within organized transportation networks
 run by public transportation authorities, taxi companies etc.
@@ -5326,6 +5344,8 @@ input PlanStreetPreferencesInput {
   ignoreStreetTraffic: Boolean = false
   "Scooter (kick or electrical) related preferences."
   scooter: ScooterPreferencesInput
+  "Street traffic sources to use for routing. Omit to use all sources, or pass an empty list to disable all. ignoreStreetTraffic takes precedence."
+  streetTrafficSources: [StreetTrafficSource!]
   """
   Walk related preferences. These are not used when walking a bicycle or a scooter as they
   have their own preferences.

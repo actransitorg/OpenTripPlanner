@@ -24,6 +24,7 @@ import org.opentripplanner.apis.transmodel.model.framework.TransmodelDirectives;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.TransitTuningParameters;
 import org.opentripplanner.routing.api.request.preference.RoutingPreferences;
 import org.opentripplanner.street.model.VehicleRoutingOptimizeType;
+import org.opentripplanner.street.model.traffic.StreetTrafficSource;
 
 public class TripQuery {
 
@@ -37,6 +38,24 @@ public class TripQuery {
     )
     .type(Scalars.GraphQLBoolean)
     .defaultValueProgrammatic(false)
+    .build();
+  public static final GraphQLArgument STREET_TRAFFIC_SOURCES = GraphQLArgument.newArgument()
+    .name("streetTrafficSources")
+    .description(
+      "Street traffic sources to use for routing. Omit to use all sources, or pass an empty list to disable all. ignoreStreetTraffic takes precedence."
+    )
+    .type(
+      GraphQLList.list(
+        GraphQLNonNull.nonNull(
+          GraphQLEnumType.newEnum()
+            .name("StreetTrafficSource")
+            .value("EVENTS", StreetTrafficSource.EVENTS, "511 Traffic Events.")
+            .value("WORK_ZONES", StreetTrafficSource.WORK_ZONES, "511 WZDx work zones.")
+            .value("PEMS", StreetTrafficSource.PEMS, "Caltrans PeMS measured speeds.")
+            .build()
+        )
+      )
+    )
     .build();
   public static final String TRIP_VIA_PARAMETER = "via";
   public static final String DOC_VIA = """
@@ -70,6 +89,7 @@ public class TripQuery {
       .type(new GraphQLNonNull(tripType))
       .withDirective(TransmodelDirectives.TIMING_DATA)
       .argument(IGNORE_STREET_TRAFFIC)
+      .argument(STREET_TRAFFIC_SOURCES)
       .argument(
         GraphQLArgument.newArgument()
           .name("dateTime")

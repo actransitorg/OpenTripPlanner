@@ -162,8 +162,7 @@ public class DefaultRoutingService implements RoutingService {
     LOG.debug("Request: {}", request);
     OTPRequestTimeoutException.checkForTimeout();
     request.validateOriginAndDestination();
-    var worker = newRoutingWorker(mapRequest(request, graph.streetTrafficSnapshot()));
-    var response = worker.route();
+    var response = routeWithTraffic(request, graph.streetTrafficSnapshot());
     logResponse(response);
     return response;
   }
@@ -174,10 +173,30 @@ public class DefaultRoutingService implements RoutingService {
     OTPRequestTimeoutException.checkForTimeout();
     var streetTraffic = graph.streetTrafficSnapshot();
     var viaRoutingWorker = new ViaRoutingWorker(request, req ->
-      newRoutingWorker(mapRequest(req, streetTraffic)).route()
+      routeWithTraffic(req, streetTraffic)
     );
     // TODO: Add output logging here, see route(..) method
     return viaRoutingWorker.route();
+  }
+
+  private RoutingResponse routeWithTraffic(RouteRequest request, StreetTrafficSnapshot snapshot) {
+    var pinned =
+      snapshot == StreetTrafficSnapshot.NONE
+        ? request
+        : request.copyOf().withStreetTraffic(snapshot).buildRequest();
+    var traffic = pinned.streetTraffic();
+    var response = newRoutingWorker(requestPreProcessor.computeRequest(pinned)).route();
+    if (traffic != StreetTrafficSnapshot.NONE) {
+      TrafficDetours.attach(response.getTripPlan().itineraries, traffic, comparison -> {
+        OTPRequestTimeoutException.checkForTimeout();
+        var alternate = pinned.copyOf().withStreetTraffic(comparison).buildRequest();
+        return newRoutingWorker(requestPreProcessor.computeRequest(alternate))
+          .route()
+          .getTripPlan()
+          .itineraries;
+      });
+    }
+    return response;
   }
 
   private RoutingWorker newRoutingWorker(RoutingWorkerRequest workerRequest) {
@@ -208,14 +227,6 @@ public class DefaultRoutingService implements RoutingService {
       workerRequest,
       realtimeResolver
     );
-  }
-
-  private RoutingWorkerRequest mapRequest(RouteRequest request, StreetTrafficSnapshot traffic) {
-    var pinned =
-      traffic == StreetTrafficSnapshot.NONE
-        ? request
-        : request.copyOf().withStreetTraffic(traffic).buildRequest();
-    return requestPreProcessor.computeRequest(pinned);
   }
 
   private void logResponse(RoutingResponse response) {

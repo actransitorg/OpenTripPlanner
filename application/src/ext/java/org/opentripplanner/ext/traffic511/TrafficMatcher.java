@@ -23,6 +23,7 @@ import org.opentripplanner.ext.traffic511.feed.TrafficEvent.Direction;
 import org.opentripplanner.ext.traffic511.feed.TrafficEvent.Effect;
 import org.opentripplanner.ext.traffic511.feed.TrafficEvent.Facility;
 import org.opentripplanner.framework.application.OtpAppException;
+import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.OsmWayIdentity;
 import org.opentripplanner.street.model.edge.StreetEdge;
@@ -486,7 +487,11 @@ public final class TrafficMatcher {
           id,
           "MEASURED_SPEED",
           "Measured freeway speed",
-          speeds.observedAt()
+          speeds.observedAt(),
+          GeometryUtils.getGeometryFactory().createPoint(
+            new Coordinate(stations.get(id).longitude(), stations.get(id).latitude())
+          ),
+          null
         );
         sections
           .computeIfAbsent(matched.edge(), ignored -> new ArrayList<>())

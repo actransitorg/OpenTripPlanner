@@ -31,6 +31,7 @@ import org.opentripplanner.routing.api.request.preference.VehicleWalkingPreferen
 import org.opentripplanner.routing.api.request.request.filter.SelectRequest;
 import org.opentripplanner.routing.api.request.request.filter.TransitFilterRequest;
 import org.opentripplanner.street.model.VehicleRoutingOptimizeType;
+import org.opentripplanner.street.model.traffic.StreetTrafficSource;
 import org.opentripplanner.transit.model.basic.MainAndSubMode;
 import org.opentripplanner.transit.model.basic.TransitMode;
 
@@ -68,9 +69,15 @@ public class LegacyRouteRequestMapper {
     callWith.argument("pageCursor", request::withPageCursorFromEncoded);
 
     request.withPreferences(preferences -> {
-      preferences.withStreet(street ->
-        callWith.argument("ignoreStreetTraffic", street::withIgnoreStreetTraffic)
-      );
+      preferences.withStreet(street -> {
+        callWith.argument("ignoreStreetTraffic", street::withIgnoreStreetTraffic);
+        List<String> sources = environment.getArgument("streetTrafficSources");
+        if (sources != null) {
+          street.withStreetTrafficSources(
+            sources.stream().map(StreetTrafficSource::valueOf).toList()
+          );
+        }
+      });
       preferences.withBike(bike -> {
         callWith.argument("bikeReluctance", bike::withReluctance);
         callWith.argument("bikeSpeed", bike::withSpeed);

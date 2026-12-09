@@ -43,6 +43,22 @@ class Traffic511ParserTest {
   }
 
   @Test
+  void keepsBothTheSourcePolygonAndMatchedClosureLine() {
+    var polygon = """
+    {"type":"Polygon","coordinates":[[[-122.4,37.7],[-122.3,37.7],[-122.4,37.8],[-122.4,37.7]]]}
+    """;
+    var source = """
+    {"events":[{"id":"mapped","status":"ACTIVE","geography":%s,"+closure_geography":%s,
+    "roads":[{"name":"I-80","direction":"NorthBound","state":"closed"}],"schedule":%s}]}
+    """.formatted(polygon, LINE, PERIOD);
+    var event = Traffic511Parser.readEvents(input(source)).events().getFirst();
+    assertEquals("Polygon", event.notice().geometry().getGeometryType());
+    assertEquals("LineString", event.notice().closureGeometry().getGeometryType());
+    assertEquals(event.geometry(), event.notice().closureGeometry());
+    assertEquals(TrafficEvent.Effect.FULL_CLOSURE, event.effect());
+  }
+
+  @Test
   void recurrenceHandlesOvernightPacificTimeAndException() {
     var schedule = event(
       LINE,

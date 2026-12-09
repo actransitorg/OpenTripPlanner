@@ -54,6 +54,7 @@ import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParking
 import org.opentripplanner.service.vehiclerental.internal.DefaultVehicleRentalRepository;
 import org.opentripplanner.service.vehiclerental.internal.DefaultVehicleRentalService;
 import org.opentripplanner.street.graph.Graph;
+import org.opentripplanner.street.model.traffic.StreetTrafficSource;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.transfer.regular.TransferServiceTestFactory;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
@@ -118,6 +119,18 @@ class LegacyRouteRequestMapperTest implements PlanTestConstants {
     var args = decorateWithRequiredParams(Map.of("ignoreStreetTraffic", true));
     var request = LegacyRouteRequestMapper.toRouteRequest(executionContext(args), CONTEXT);
     assertThat(request.preferences().street().ignoreStreetTraffic()).isTrue();
+  }
+
+  @Test
+  void selectStreetTrafficSources() {
+    var args = decorateWithRequiredParams(
+      Map.of("streetTrafficSources", List.of("EVENTS", "PEMS"))
+    );
+    var request = LegacyRouteRequestMapper.toRouteRequest(executionContext(args), CONTEXT);
+    assertThat(request.preferences().street().streetTrafficSources()).containsExactly(
+      StreetTrafficSource.EVENTS,
+      StreetTrafficSource.PEMS
+    );
   }
 
   @Test

@@ -355,22 +355,27 @@ query CompareRoadTraffic(
   $to: PlanLabeledLocationInput!
   $depart: OffsetDateTime!
   $ignore: Boolean!
+  $sources: [StreetTrafficSource!]
+  $showDetours: Boolean! = false
 ) {
   planConnection(
     origin: $from
     destination: $to
     dateTime: { earliestDeparture: $depart }
     modes: { direct: [CAR], directOnly: true }
-    preferences: { street: { ignoreStreetTraffic: $ignore } }
+    preferences: { street: { ignoreStreetTraffic: $ignore, streetTrafficSources: $sources } }
   ) {
     edges {
       node {
         duration
         generalizedCost
+        avoidedStreetTrafficNotices @include(if: $showDetours) {
+          source sourceId basis summary reportedAt geometry closureGeometry
+        }
         legs {
           mode
           legGeometry { points }
-          streetTrafficNotices { source sourceId basis summary reportedAt }
+          streetTrafficNotices { source sourceId basis summary reportedAt geometry closureGeometry }
         }
       }
     }
@@ -381,7 +386,11 @@ query CompareRoadTraffic(
 Each location variable accepts `{"location":{"coordinate":{"latitude":37.83,"longitude":-122.29}}}`.
 Use different endpoints on opposite sides of the affected section. For a multimodal test, use
 your normal transit and street modes and compare the connections as well. On GTFS `plan` and
-Transmodel `trip` or `viaTrip`, pass `ignoreStreetTraffic` as a top-level query argument.
+Transmodel `trip` or `viaTrip`, pass `ignoreStreetTraffic` and `streetTrafficSources` as top-level
+arguments. Omitting `streetTrafficSources` or passing `null` uses all configured sources.
+Pass `["EVENTS", "WORK_ZONES"]` to route with 511 Traffic Events and WZDx work zones, or add
+`"PEMS"` to include measured speeds. An empty list disables all three. Setting
+`ignoreStreetTraffic` to true overrides the list. These inputs apply only to the request.
 
 ### Reading notices in a client
 
@@ -390,6 +399,13 @@ on a leg. Each item has four required strings. `source` names the publisher, `so
 identifies its event or detector within that source, `summary` describes the condition, and
 `basis` identifies the kind of evidence. The optional `reportedAt` timestamp gives the
 source publication or observation time.
+
+Select `geometry` to draw the source's GeoJSON on a map. Coordinates are in longitude,
+latitude order, rounded to six decimal places by OTP's GeoJSON scalar. Open511 reports can have both an event geography and a more specific
+`closureGeometry`. WZDx reports use the source feature geometry, and PeMS reports use the
+detector position. Both geometry fields are nullable. Preserve multipart geometries and
+polygon holes when drawing. A source area can accompany a report matched to a road.
+A polygon alone does not assign the report to every street or stop it contains. Use the leg's `legGeometry` for the path the passenger takes.
 
 | Exact `basis` string | Meaning for a consumer |
 | --- | --- |
@@ -405,8 +421,16 @@ to recognize the same report across itineraries. Current source strings are
 
 A leg with no applicable notices returns `[]`. The baseline also returns `[]` because
 the request ignores the road snapshot. A traffic-aware detour can have an empty list too.
-Notices describe the traveled path, so a closure on a street that OTP avoided can explain
-a geometry change without appearing on the returned leg.
+Select `avoidedStreetTrafficNotices` on the GTFS itinerary or Transmodel trip pattern to
+identify events on a street the traveler avoided. OTP first routes with event effects
+disabled to find candidate closures and reported delays. It then suppresses each candidate
+individually, keeping the other selected traffic conditions active. It reports an event
+when that comparison restores an affected street path between the same endpoints, in the
+same mode, with the same departure or arrival time, and uniquely identifies the changed
+itinerary. An empty list means the comparison established no individual cause. For example,
+two independent closures may each keep the same road impassable. The additional searches
+run only when a client selects the field. The example uses the standard GraphQL
+`@include` directive so one query can serve a trip list and a map detail view.
 
 ## Interpreting results
 

@@ -3,10 +3,21 @@ package org.opentripplanner.apis.gtfs.datafetchers;
 import graphql.schema.DataFetcher;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import org.locationtech.jts.geom.Geometry;
 import org.opentripplanner.apis.gtfs.generated.GraphQLDataFetchers;
 import org.opentripplanner.street.model.traffic.StreetTrafficNotice;
 
 public class StreetTrafficNoticeImpl implements GraphQLDataFetchers.GraphQLStreetTrafficNotice {
+
+  @Override
+  public DataFetcher<Geometry> geometry() {
+    return env -> env.<StreetTrafficNotice>getSource().geometry();
+  }
+
+  @Override
+  public DataFetcher<Geometry> closureGeometry() {
+    return env -> env.<StreetTrafficNotice>getSource().closureGeometry();
+  }
 
   @Override
   public DataFetcher<String> source() {

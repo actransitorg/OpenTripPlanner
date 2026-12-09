@@ -1,6 +1,8 @@
 package org.opentripplanner.street.model.traffic;
 
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.search.TraverseMode;
 
@@ -12,6 +14,15 @@ public interface StreetTrafficSnapshot {
       return false;
     }
   };
+
+  default StreetTrafficSnapshot selectSources(Set<StreetTrafficSource> sources) {
+    return sources.isEmpty() ? NONE : this;
+  }
+
+  /** Disable the routing effects of matching events while retaining reports on traveled edges. */
+  default StreetTrafficSnapshot withoutEventEffects(Predicate<StreetTrafficNotice> disabled) {
+    return this;
+  }
 
   /** Cheap prefilter for cached street paths. False guarantees the edge has no routing effects. */
   default boolean mayAffectTraversal(StreetEdge edge) {

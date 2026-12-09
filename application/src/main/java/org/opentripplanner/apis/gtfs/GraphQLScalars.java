@@ -14,19 +14,15 @@ import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
-import org.locationtech.jts.geom.Geometry;
+import org.opentripplanner.apis.support.graphql.GeoJsonScalar;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.framework.graphql.scalar.DateScalarFactory;
 import org.opentripplanner.framework.graphql.scalar.DurationScalarFactory;
-import org.opentripplanner.framework.json.ObjectMappers;
 import org.opentripplanner.framework.model.Gram;
 import org.opentripplanner.utils.time.OffsetDateTimeParser;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 
 public class GraphQLScalars {
 
-  private static final ObjectMapper GEOJSON_MAPPER = ObjectMappers.geoJson();
   public static final GraphQLScalarType DURATION_SCALAR =
     DurationScalarFactory.createDurationScalar();
 
@@ -238,32 +234,7 @@ public class GraphQLScalars {
   public static final GraphQLScalarType LOCAL_DATE_SCALAR =
     DateScalarFactory.createGtfsDateScalar();
 
-  public static final GraphQLScalarType GEOJSON_SCALAR = GraphQLScalarType.newScalar()
-    .name("GeoJson")
-    .description("Geographic data structures in JSON format. See: https://geojson.org/")
-    .coercing(
-      new Coercing<Geometry, JsonNode>() {
-        @Override
-        public JsonNode serialize(Object dataFetcherResult) throws CoercingSerializeException {
-          if (dataFetcherResult instanceof Geometry) {
-            var geom = (Geometry) dataFetcherResult;
-            return GEOJSON_MAPPER.valueToTree(geom);
-          }
-          return null;
-        }
-
-        @Override
-        public Geometry parseValue(Object input) throws CoercingParseValueException {
-          return null;
-        }
-
-        @Override
-        public Geometry parseLiteral(Object input) throws CoercingParseLiteralException {
-          return null;
-        }
-      }
-    )
-    .build();
+  public static final GraphQLScalarType GEOJSON_SCALAR = GeoJsonScalar.GEOJSON_SCALAR;
 
   public static final GraphQLScalarType GRAPHQL_ID_SCALAR = GraphQLScalarType.newScalar()
     .name("ID")

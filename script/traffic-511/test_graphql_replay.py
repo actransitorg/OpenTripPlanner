@@ -24,16 +24,20 @@ import osmium
 FIXTURES = Path(__file__).with_name("test-data")
 PLAN = """
 query Replay($from: PlanLabeledLocationInput!, $to: PlanLabeledLocationInput!,
-             $time: PlanDateTimeInput!, $modes: PlanModesInput!, $ignore: Boolean) {
+             $time: PlanDateTimeInput!, $modes: PlanModesInput!, $ignore: Boolean,
+             $sources: [StreetTrafficSource!], $details: Boolean! = false) {
   planConnection(origin: $from, destination: $to, dateTime: $time, modes: $modes,
-                 preferences: { street: { ignoreStreetTraffic: $ignore } }) {
+                 preferences: { street: { ignoreStreetTraffic: $ignore, streetTrafficSources: $sources } }) {
     routingErrors { code }
-    edges { node { duration generalizedCost legs {
+    edges { node { duration generalizedCost
+      detours: avoidedStreetTrafficNotices @include(if: $details) { ...Report }
+      legs {
       mode duration trip { gtfsId } legGeometry { points } steps { streetName }
-      streetTrafficNotices { basis sourceId }
+      streetTrafficNotices { basis sourceId ...Report @include(if: $details) }
     } } }
   }
 }
+fragment Report on StreetTrafficNotice { source sourceId geometry closureGeometry }
 """
 
 
@@ -55,7 +59,22 @@ def prepare(directory):
     shutil.copy(FIXTURES / "work-zones.json", replay)
     for name in ("speeds.txt", "stations.xml"):
         shutil.copy(FIXTURES / name, replay)
-    write_json(replay / "events.json", {"events": []})
+    closure = json.loads((replay / "work-zones.json").read_text())["features"][0]["geometry"]
+    event = {
+        "id": "horton-delay", "status": "ACTIVE", "headline": "Northbound delay",
+        "geography": {"type": "Polygon", "coordinates": [[
+            [-122.289, 37.830], [-122.287, 37.830], [-122.287, 37.833], [-122.289, 37.830],
+        ]]},
+        "+closure_geography": closure,
+        "roads": [{"name": "Horton Street", "direction": "Northbound", "+road_advisory": "5 minutes delay"}],
+        "schedule": {"intervals": ["2026-12-01T18:00Z/2026-12-01T18:30Z"]},
+    }
+    duplicate_closure = {
+        **event, "id": "second-horton-closure",
+        "roads": [{"name": "Horton Street", "direction": "Northbound", "state": "closed"}],
+        "schedule": {"intervals": ["2026-12-01T16:38Z/2026-12-01T16:42Z"]},
+    }
+    write_json(replay / "events.json", {"events": [event, duplicate_closure]})
     (replay / "captured-at.txt").write_text("2026-12-01T16:43:47Z", encoding="utf-8")
     write_json(directory / "otp-config.json", {"otpFeatures": {"Traffic511": True}})
     write_json(
@@ -161,7 +180,7 @@ def stop(stop_id):
 
 
 class TrafficReplayTest(unittest.TestCase):
-    def plan(self, origin, destination, clock, modes, ignore, arrive_by=False):
+    def plan(self, origin, destination, clock, modes, ignore, arrive_by=False, **options):
         time_field = "latestArrival" if arrive_by else "earliestDeparture"
         variables = {
             "from": origin,
@@ -169,6 +188,7 @@ class TrafficReplayTest(unittest.TestCase):
             "modes": modes,
             "time": {time_field: f"2026-12-01T{clock}:00-08:00"},
         }
+        variables.update(options)
         if ignore is not None:
             variables["ignore"] = ignore
         result = fetch(
@@ -233,6 +253,87 @@ class TrafficReplayTest(unittest.TestCase):
             measured["legs"][0]["streetTrafficNotices"],
         )
         self.assertEqual(baseline, drive("09:05", False))
+        details = self.plan(
+            coord(37.827486, -122.28146), coord(37.82751, -122.283604), "08:55",
+            {"directOnly": True, "direct": ["CAR"]}, False, sources=["PEMS"], details=True,
+        )
+        self.assertEqual([], details["detours"])
+        station = details["legs"][0]["streetTrafficNotices"][0]
+        self.assertEqual("417234", station["sourceId"])
+        self.assertEqual("Point", station["geometry"]["type"])
+        longitude, latitude = station["geometry"]["coordinates"]
+        self.assertLess(longitude, -122)
+        self.assertGreater(latitude, 37)
+
+    def test_optional_detour_evidence_and_source_selection(self):
+        for arrive_by in (False, True):
+            def drive(sources, ignore=False, details=True):
+                return self.plan(
+                    coord(37.82970, -122.28770), coord(37.83240, -122.28856),
+                    "08:30", {"directOnly": True, "direct": ["CAR"]}, ignore, arrive_by,
+                    sources=sources, details=details,
+                )
+
+            report = drive(["WORK_ZONES"])["detours"]
+            self.assertEqual(["horton-test"], [n["sourceId"] for n in report])
+            self.assertEqual("511 WZDx", report[0]["source"])
+            fixture = json.loads((FIXTURES / "work-zones.json").read_text())
+            expected = fixture["features"][0]["geometry"]
+            self.assertEqual(expected["type"], report[0]["geometry"]["type"])
+            self.assertEqual(
+                [[round(v, 6) for v in point] for point in expected["coordinates"]],
+                report[0]["geometry"]["coordinates"],
+            )
+            self.assertIsNone(report[0]["closureGeometry"])
+            for sources, ignore in (([], False), (["EVENTS", "PEMS"], False), (["WORK_ZONES"], True)):
+                result = drive(sources, ignore)
+                self.assertEqual((28, []), (result["duration"], result["detours"]))
+            self.assertNotIn("detours", drive(None, details=False))
+
+    def test_transmodel_source_filter_and_geometry(self):
+        query = """
+        query Example($sources: [StreetTrafficSource!]) {
+          trip(from: {coordinates: {latitude: 37.82970, longitude: -122.28770}},
+               to: {coordinates: {latitude: 37.83240, longitude: -122.28856}},
+               dateTime: "2026-12-01T08:30:00-08:00", modes: {directMode: car, transportModes: []},
+               streetTrafficSources: $sources) {
+            tripPatterns { duration avoidedStreetTrafficNotices { sourceId geometry } }
+          }
+        }
+        """
+        url = self.endpoint.replace("/gtfs/v1", "/transmodel/v3")
+        def pattern(sources):
+            return fetch(url, query, {"sources": sources})["trip"]["tripPatterns"][0]
+        self.assertEqual([], pattern([])["avoidedStreetTrafficNotices"])
+        notices = pattern(["WORK_ZONES"])["avoidedStreetTrafficNotices"]
+        self.assertEqual("horton-test", notices[0]["sourceId"])
+        self.assertEqual("LineString", notices[0]["geometry"]["type"])
+
+    def test_delay_detour_returns_source_area_and_affected_section(self):
+        node = self.plan(
+            coord(37.82970, -122.28770), coord(37.83240, -122.28856), "10:15",
+            {"directOnly": True, "direct": ["CAR"]}, False, sources=["EVENTS"], details=True,
+        )
+        self.assertEqual(["horton-delay"], [n["sourceId"] for n in node["detours"]])
+        notice = node["detours"][0]
+        self.assertEqual("Polygon", notice["geometry"]["type"])
+        self.assertEqual("LineString", notice["closureGeometry"]["type"])
+
+    def test_overlapping_closures_require_individual_evidence(self):
+        def drive(sources):
+            return self.plan(
+                coord(37.82970, -122.28770), coord(37.83240, -122.28856), "08:40",
+                {"directOnly": True, "direct": ["CAR"]}, False, sources=sources, details=True,
+            )
+
+        both = drive(["EVENTS", "WORK_ZONES"])
+        self.assertEqual((77, []), (both["duration"], both["detours"]))
+        self.assertEqual(["second-horton-closure"], [n["sourceId"] for n in drive(["EVENTS"])["detours"]])
+
+    def test_transfer_detour(self):
+        node = self.plan(stop("origin"), stop("destination"), "08:15",
+                         {"transitOnly": True}, False, sources=["WORK_ZONES"], details=True)
+        self.assertEqual(["station-test"], [report["sourceId"] for report in node["detours"]])
 
     def test_station_transfer(self):
         def transfer(clock, ignore, arrive_by=False):

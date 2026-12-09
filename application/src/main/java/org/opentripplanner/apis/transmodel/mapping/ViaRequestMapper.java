@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import org.opentripplanner.api.model.transit.FeedScopedIdMapper;
 import org.opentripplanner.apis.transmodel.TransmodelGraphQLRequestContext;
+import org.opentripplanner.apis.transmodel.mapping.preferences.StreetPreferencesMapper;
 import org.opentripplanner.framework.graphql.GraphQLUtils;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.RouteViaRequest;
@@ -70,11 +71,12 @@ public class ViaRequestMapper {
         environment.getArgumentOrDefault("wheelchairAccessible", request.journey().wheelchair())
       )
       .withPreferences(p ->
-        p.withStreet(street ->
+        p.withStreet(street -> {
+          StreetPreferencesMapper.mapTrafficSources(street, environment);
           street.withIgnoreStreetTraffic(
             Boolean.TRUE.equals(environment.getArgument("ignoreStreetTraffic"))
-          )
-        )
+          );
+        })
       )
       .withLocale(GraphQLUtils.getLocale(environment))
       .build();

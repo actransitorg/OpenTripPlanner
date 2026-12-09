@@ -5,12 +5,15 @@ import static java.util.Objects.requireNonNull;
 
 import java.io.Serializable;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 import org.opentripplanner.routing.api.request.framework.DurationForEnum;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.model.StreetMode;
+import org.opentripplanner.street.model.traffic.StreetTrafficSource;
 import org.opentripplanner.street.search.intersection_model.DrivingDirection;
 import org.opentripplanner.street.search.intersection_model.IntersectionTraversalModel;
 import org.opentripplanner.utils.lang.DoubleUtils;
@@ -28,6 +31,7 @@ import org.opentripplanner.utils.tostring.ToStringBuilder;
 public final class StreetPreferences implements Serializable {
 
   public static StreetPreferences DEFAULT = new StreetPreferences();
+  private final Set<StreetTrafficSource> streetTrafficSources;
   private final boolean ignoreStreetTraffic;
   private final double turnReluctance;
   private final DrivingDirection drivingDirection;
@@ -38,6 +42,7 @@ public final class StreetPreferences implements Serializable {
   private final Duration routingTimeout;
 
   private StreetPreferences() {
+    this.streetTrafficSources = StreetTrafficSource.ALL;
     this.ignoreStreetTraffic = false;
     this.turnReluctance = 1.0;
     this.drivingDirection = DrivingDirection.RIGHT;
@@ -49,6 +54,7 @@ public final class StreetPreferences implements Serializable {
   }
 
   private StreetPreferences(Builder builder) {
+    this.streetTrafficSources = builder.streetTrafficSources;
     this.ignoreStreetTraffic = builder.ignoreStreetTraffic;
     this.turnReluctance = Units.reluctance(builder.turnReluctance);
     this.drivingDirection = requireNonNull(builder.drivingDirection);
@@ -65,6 +71,10 @@ public final class StreetPreferences implements Serializable {
 
   public Builder copyOf() {
     return new Builder(this);
+  }
+
+  public Set<StreetTrafficSource> streetTrafficSources() {
+    return streetTrafficSources;
   }
 
   public boolean ignoreStreetTraffic() {
@@ -120,6 +130,7 @@ public final class StreetPreferences implements Serializable {
     StreetPreferences that = (StreetPreferences) o;
     return (
       DoubleUtils.doubleEquals(that.turnReluctance, turnReluctance) &&
+      streetTrafficSources.equals(that.streetTrafficSources) &&
       ignoreStreetTraffic == that.ignoreStreetTraffic &&
       drivingDirection == that.drivingDirection &&
       elevator.equals(that.elevator) &&
@@ -133,6 +144,7 @@ public final class StreetPreferences implements Serializable {
   @Override
   public int hashCode() {
     return Objects.hash(
+      streetTrafficSources,
       ignoreStreetTraffic,
       turnReluctance,
       drivingDirection,
@@ -148,6 +160,7 @@ public final class StreetPreferences implements Serializable {
   public String toString() {
     return ToStringBuilder.of(StreetPreferences.class)
       .addBoolIfTrue("ignoreStreetTraffic", ignoreStreetTraffic)
+      .addCol("streetTrafficSources", streetTrafficSources, DEFAULT.streetTrafficSources)
       .addNum("turnReluctance", turnReluctance, DEFAULT.turnReluctance)
       .addEnum("drivingDirection", drivingDirection, DEFAULT.drivingDirection)
       .addDuration("routingTimeout", routingTimeout, DEFAULT.routingTimeout())
@@ -165,6 +178,7 @@ public final class StreetPreferences implements Serializable {
   public static class Builder {
 
     private final StreetPreferences original;
+    private Set<StreetTrafficSource> streetTrafficSources;
     private boolean ignoreStreetTraffic;
     private double turnReluctance;
     private DrivingDirection drivingDirection;
@@ -176,6 +190,7 @@ public final class StreetPreferences implements Serializable {
 
     public Builder(StreetPreferences original) {
       this.original = original;
+      this.streetTrafficSources = original.streetTrafficSources;
       this.ignoreStreetTraffic = original.ignoreStreetTraffic;
       this.turnReluctance = original.turnReluctance;
       this.drivingDirection = original.drivingDirection;
@@ -188,6 +203,11 @@ public final class StreetPreferences implements Serializable {
 
     public StreetPreferences original() {
       return original;
+    }
+
+    public Builder withStreetTrafficSources(Collection<StreetTrafficSource> sources) {
+      streetTrafficSources = Set.copyOf(sources);
+      return this;
     }
 
     public Builder withIgnoreStreetTraffic(boolean ignoreStreetTraffic) {

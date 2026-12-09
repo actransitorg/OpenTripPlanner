@@ -994,6 +994,8 @@ type QueryType {
     Maximum value: 1440 minutes (24h)
     """
     searchWindow: Int,
+    "Street traffic sources to use for routing. Omit to use all sources, or pass an empty list to disable all. ignoreStreetTraffic takes precedence."
+    streetTrafficSources: [StreetTrafficSource!],
     """
     Search for the best trip options within a time window. If `true` two TripPatterns are considered optimal if one is better on arrival time(earliest wins) and the other is better on departure time (latest wins).In combination with `arriveBy` this parameter cover the following 3 use cases:
     
@@ -1105,6 +1107,8 @@ type QueryType {
     searchWindow: Duration!,
     "The requests for the individual segments of the search. The first segment is from the start location (`from`) to the first entry in the `via` locations list and the last is from the last entry in the `via` locations list to the end location (`to`). Note that the list must have length of exactly one greater than the `via` field."
     segments: [ViaSegmentInput!],
+    "Street traffic sources to use for routing. Omit to use all sources, or pass an empty list to disable all. ignoreStreetTraffic takes precedence."
+    streetTrafficSources: [StreetTrafficSource!],
     "The destination location"
     to: Location!,
     "The locations needed to be visited along the route."
@@ -1452,10 +1456,14 @@ type StopToStopGeometry {
   toQuay: Quay
 }
 
-"A source report that applies to a traveled street section."
+"A road event or speed observation identified by its publisher and source identifier."
 type StreetTrafficNotice {
   "How the source report applies, for example ADVISORY, REPORTED_DELAY or MEASURED_SPEED."
   basis: String!
+  "Closure extent supplied separately by the source, when available."
+  closureGeometry: GeoJson
+  "Source event geography or detector position, in GeoJSON longitude/latitude coordinates."
+  geometry: GeoJson
   "Time the source published or observed the condition, when available."
   reportedAt: DateTime
   "Publishing data source."
@@ -1600,6 +1608,8 @@ type TripPattern {
   aimedEndTime: DateTime!
   "The aimed date and time the trip starts."
   aimedStartTime: DateTime!
+  "Active closures or reported delays whose removal restores a different street path for this itinerary. Selecting this field runs additional routing comparisons."
+  avoidedStreetTrafficNotices: [StreetTrafficNotice!]!
   "NOT IMPLEMENTED."
   directDuration: Long
   "Total distance for the trip, in meters. NOT IMPLEMENTED"
@@ -2119,6 +2129,15 @@ enum StreetMode {
   taxi @deprecated(reason : "This value is experimental.")
 }
 
+enum StreetTrafficSource {
+  "511 Traffic Events."
+  EVENTS
+  "Caltrans PeMS measured speeds."
+  PEMS
+  "511 WZDx work zones."
+  WORK_ZONES
+}
+
 enum TransportMode {
   air
   bus
@@ -2322,6 +2341,9 @@ scalar DoubleFunction
 
 "Duration in a lenient ISO-8601 duration format. Example P2DT2H12M40S, 2d2h12m40s or 1h"
 scalar Duration
+
+"Geographic data structures in JSON format. See: https://geojson.org/"
+scalar GeoJson
 
 "Time using the format: HH:mm:SS. Example: 18:25:SS"
 scalar LocalTime

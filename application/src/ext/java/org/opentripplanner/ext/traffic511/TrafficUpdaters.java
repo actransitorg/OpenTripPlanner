@@ -6,12 +6,12 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import org.opentripplanner.ext.traffic511.TrafficSnapshotPublisher.Source;
 import org.opentripplanner.ext.traffic511.TrafficSnapshotPublisher.Update;
 import org.opentripplanner.ext.traffic511.feed.PemsClient;
 import org.opentripplanner.ext.traffic511.feed.PemsStation;
 import org.opentripplanner.ext.traffic511.feed.Traffic511Client;
 import org.opentripplanner.street.graph.Graph;
+import org.opentripplanner.street.model.traffic.StreetTrafficSource;
 import org.opentripplanner.updater.StreetRealTimeUpdateContext;
 import org.opentripplanner.updater.spi.GraphUpdater;
 import org.opentripplanner.updater.spi.PollingGraphUpdater;
@@ -49,20 +49,22 @@ public final class TrafficUpdaters {
     for (var p : events) {
       var client = new Traffic511Client(p.cacheApiKeyEnvironmentVariable(), HTTP_TIMEOUT);
       updaters.add(
-        new Poller(p, Source.EVENTS, publisher, () -> {
+        new Poller(p, StreetTrafficSource.EVENTS, publisher, () -> {
           var feed = client.fetchEvents(p.maxAge());
           return new Update(matcher.matchEvents(feed.events()), feed.expiresAt());
         })
       );
       updaters.add(
-        new Poller(p, Source.WORK_ZONES, publisher, () -> {
+        new Poller(p, StreetTrafficSource.WORK_ZONES, publisher, () -> {
           var feed = client.fetchWorkZoneFeed();
           return new Update(matcher.matchEvents(feed.events()), feed.issuedAt().plus(p.maxAge()));
         })
       );
     }
     for (var p : pems) {
-      updaters.add(new Poller(p, Source.PEMS, publisher, new DetectorSource(matcher, p.maxAge())));
+      updaters.add(
+        new Poller(p, StreetTrafficSource.PEMS, publisher, new DetectorSource(matcher, p.maxAge()))
+      );
     }
     return updaters;
   }
@@ -107,13 +109,13 @@ public final class TrafficUpdaters {
 
   private static final class Poller extends PollingGraphUpdater<StreetRealTimeUpdateContext> {
 
-    private final Source source;
+    private final StreetTrafficSource source;
     private final TrafficSnapshotPublisher publisher;
     private final Loader loader;
 
     Poller(
       PollingGraphUpdaterParameters p,
-      Source source,
+      StreetTrafficSource source,
       TrafficSnapshotPublisher publisher,
       Loader loader
     ) {

@@ -49,11 +49,9 @@ public final class Traffic511Parser {
         continue;
       }
       var id = event.path("id").asString("");
-      var geometry = event.path("+closure_geography");
-      if (geometry.isMissingNode() || geometry.isNull()) {
-        geometry = event.path("geography");
-      }
-      var shape = geometry(geometry);
+      var closureShape = geometry(event.path("+closure_geography"));
+      var sourceShape = geometry(event.path("geography"));
+      var shape = event.hasNonNull("+closure_geography") ? closureShape : sourceShape;
       if (id.isBlank() || shape == null) {
         continue;
       }
@@ -101,7 +99,9 @@ public final class Traffic511Parser {
           id,
           effect.name(),
           event.path("headline").asString("Traffic event on " + name),
-          updated(event, "updated", null)
+          updated(event, "updated", null),
+          sourceShape == null ? shape : sourceShape,
+          closureShape
         );
         result.add(
           new TrafficEvent(
@@ -207,7 +207,15 @@ public final class Traffic511Parser {
       }
       var summary = core.path("description").asString("Road event on " + name);
       var reportTime = updated(core, "update_date", issued);
-      var notice = new StreetTrafficNotice("511 WZDx", id, effect.name(), summary, reportTime);
+      var notice = new StreetTrafficNotice(
+        "511 WZDx",
+        id,
+        effect.name(),
+        summary,
+        reportTime,
+        shape,
+        null
+      );
       result.add(
         new TrafficEvent(
           id,
@@ -234,7 +242,9 @@ public final class Traffic511Parser {
             id,
             laneEffect.name(),
             summary,
-            reportTime
+            reportTime,
+            shape,
+            null
           );
           result.add(
             new TrafficEvent(

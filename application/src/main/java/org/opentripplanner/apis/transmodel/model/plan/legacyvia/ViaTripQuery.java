@@ -41,6 +41,7 @@ public class ViaTripQuery {
       .type(new GraphQLNonNull(viaTripType))
       .withDirective(TransmodelDirectives.TIMING_DATA)
       .argument(TripQuery.IGNORE_STREET_TRAFFIC)
+      .argument(TripQuery.STREET_TRAFFIC_SOURCES)
       .argument(
         GraphQLArgument.newArgument()
           .name("dateTime")

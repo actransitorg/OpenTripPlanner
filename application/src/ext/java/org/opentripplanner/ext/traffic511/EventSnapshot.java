@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import org.opentripplanner.ext.traffic511.RoadGeometry.Span;
 import org.opentripplanner.ext.traffic511.feed.TrafficEvent;
 import org.opentripplanner.ext.traffic511.feed.TrafficEvent.Effect;
@@ -31,11 +32,20 @@ final class EventSnapshot implements StreetTrafficSnapshot {
   private final SpeedSnapshot delays;
 
   EventSnapshot(Map<StreetEdge, List<Impact>> impacts) {
+    this(impacts, impacts);
+  }
+
+  private EventSnapshot(
+    Map<StreetEdge, List<Impact>> impacts,
+    Map<StreetEdge, List<Impact>> reports
+  ) {
     Map<StreetEdge, List<Impact>> closures = new HashMap<>();
     Map<StreetEdge, List<Impact>> notices = new HashMap<>();
     Map<StreetEdge, List<SpeedSnapshot.Section>> delays = new HashMap<>();
     impacts.forEach((edge, entries) -> {
-      notices.put(edge, List.copyOf(entries));
+      if (reports.containsKey(edge)) {
+        notices.put(edge, List.copyOf(reports.get(edge)));
+      }
       var closed = entries
         .stream()
         .filter(i -> !i.advisoryOnly && i.event.effect() == Effect.FULL_CLOSURE)
@@ -104,6 +114,30 @@ final class EventSnapshot implements StreetTrafficSnapshot {
       }
     }
     return List.copyOf(result);
+  }
+
+  @Override
+  public StreetTrafficSnapshot withoutEventEffects(Predicate<StreetTrafficNotice> disabled) {
+    var modified = new HashMap<StreetEdge, List<Impact>>();
+    var reports = new HashMap<StreetEdge, List<Impact>>();
+    for (var entry : notices.entrySet()) {
+      var impacts = new ArrayList<Impact>();
+      for (var impact : entry.getValue()) {
+        var effect = impact.event.effect();
+        if (
+          !impact.advisoryOnly &&
+          (effect == Effect.FULL_CLOSURE || effect == Effect.REPORTED_DELAY) &&
+          disabled.test(impact.event.notice())
+        ) {
+          impacts.add(new Impact(impact.event, impact.span, impact.delaySecondsPerMeter, true));
+          reports.computeIfAbsent(entry.getKey(), ignored -> new ArrayList<>()).add(impact);
+        } else {
+          impacts.add(impact);
+        }
+      }
+      modified.put(entry.getKey(), impacts);
+    }
+    return reports.isEmpty() ? this : new EventSnapshot(modified, reports);
   }
 
   private static long millis(Instant instant) {

@@ -6,6 +6,7 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -19,6 +20,7 @@ import org.opentripplanner.raptor.api.path.PathStringBuilder;
 import org.opentripplanner.raptor.spi.RaptorConstants;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.preference.ItineraryFilterPreferences;
+import org.opentripplanner.street.model.traffic.StreetTrafficNotice;
 import org.opentripplanner.utils.lang.DoubleUtils;
 import org.opentripplanner.utils.lang.Sandbox;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
@@ -81,6 +83,16 @@ public class Itinerary implements ItinerarySortKey {
    * new system-notices as part of the itinerary filter chain.
    */
   private final List<SystemNotice> systemNotices;
+
+  private Supplier<List<StreetTrafficNotice>> avoidedNotices = List::of;
+
+  public List<StreetTrafficNotice> avoidedStreetTrafficNotices() {
+    return avoidedNotices.get();
+  }
+
+  public void setAvoidedStreetTrafficNotices(Supplier<List<StreetTrafficNotice>> notices) {
+    this.avoidedNotices = notices;
+  }
 
   /* SANDBOX EXPERIMENTAL PROPERTIES */
 

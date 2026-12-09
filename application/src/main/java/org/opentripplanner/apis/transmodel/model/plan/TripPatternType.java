@@ -9,6 +9,7 @@ import graphql.schema.GraphQLNonNull;
 import graphql.schema.GraphQLObjectType;
 import graphql.schema.GraphQLOutputType;
 import graphql.schema.GraphQLScalarType;
+import graphql.schema.GraphQLTypeReference;
 import org.opentripplanner.model.plan.Itinerary;
 
 public class TripPatternType {
@@ -24,6 +25,21 @@ public class TripPatternType {
       .name("TripPattern")
       .description(
         "List of legs constituting a suggested sequence of rides and links for a specific trip."
+      )
+      .field(
+        GraphQLFieldDefinition.newFieldDefinition()
+          .name("avoidedStreetTrafficNotices")
+          .description(
+            "Active closures or reported delays whose removal restores a different street path for this itinerary. Selecting this field runs additional routing comparisons."
+          )
+          .type(
+            GraphQLNonNull.nonNull(
+              GraphQLList.list(
+                GraphQLNonNull.nonNull(GraphQLTypeReference.typeRef("StreetTrafficNotice"))
+              )
+            )
+          )
+          .dataFetcher(env -> itinerary(env).avoidedStreetTrafficNotices())
       )
       .field(
         GraphQLFieldDefinition.newFieldDefinition()

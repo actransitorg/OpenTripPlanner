@@ -3,10 +3,14 @@ package org.opentripplanner.ext.traffic511;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.traffic.StreetTrafficNotice;
 import org.opentripplanner.street.model.traffic.StreetTrafficSnapshot;
+import org.opentripplanner.street.model.traffic.StreetTrafficSource;
 import org.opentripplanner.street.search.TraverseMode;
 
 /**
@@ -15,38 +19,51 @@ import org.opentripplanner.street.search.TraverseMode;
  */
 final class TrafficSnapshotPublisher {
 
-  enum Source {
-    EVENTS,
-    WORK_ZONES,
-    PEMS,
-  }
+  private final EnumMap<StreetTrafficSource, Update> latest = new EnumMap<>(
+    StreetTrafficSource.class
+  );
 
-  private final EnumMap<Source, Update> latest = new EnumMap<>(Source.class);
-
-  Function<Instant, StreetTrafficSnapshot> replace(Source source, Update update) {
+  Function<Instant, StreetTrafficSnapshot> replace(StreetTrafficSource source, Update update) {
     latest.put(source, update);
-    var updates = List.copyOf(latest.values());
+    var updates = Map.copyOf(latest);
     return now -> {
-      var active = updates
-        .stream()
-        .filter(it -> now.isBefore(it.expiresAt()))
-        .map(Update::traffic)
-        .filter(it -> it != StreetTrafficSnapshot.NONE)
-        .toList();
-      return switch (active.size()) {
-        case 0 -> StreetTrafficSnapshot.NONE;
-        case 1 -> active.getFirst();
-        default -> new Combined(active);
-      };
+      var active = new EnumMap<StreetTrafficSource, StreetTrafficSnapshot>(
+        StreetTrafficSource.class
+      );
+      updates.forEach((key, value) -> {
+        if (now.isBefore(value.expiresAt()) && value.traffic() != StreetTrafficSnapshot.NONE) {
+          active.put(key, value.traffic());
+        }
+      });
+      return active.isEmpty() ? StreetTrafficSnapshot.NONE : new Combined(active);
     };
   }
 
   record Update(StreetTrafficSnapshot traffic, Instant expiresAt) {}
 
-  private record Combined(List<StreetTrafficSnapshot> sources) implements StreetTrafficSnapshot {
+  private record Combined(
+    EnumMap<StreetTrafficSource, StreetTrafficSnapshot> bySource
+  ) implements StreetTrafficSnapshot {
+    @Override
+    public StreetTrafficSnapshot selectSources(Set<StreetTrafficSource> selected) {
+      if (selected.containsAll(bySource.keySet())) {
+        return this;
+      }
+      var retained = new EnumMap<>(bySource);
+      retained.keySet().retainAll(selected);
+      return retained.isEmpty() ? NONE : new Combined(retained);
+    }
+
+    @Override
+    public StreetTrafficSnapshot withoutEventEffects(Predicate<StreetTrafficNotice> disabled) {
+      var modified = new EnumMap<>(bySource);
+      modified.replaceAll((source, snapshot) -> snapshot.withoutEventEffects(disabled));
+      return modified.equals(bySource) ? this : new Combined(modified);
+    }
+
     @Override
     public boolean mayAffectTraversal(StreetEdge edge) {
-      for (var source : sources) {
+      for (var source : bySource.values()) {
         if (source.mayAffectTraversal(edge)) {
           return true;
         }
@@ -62,7 +79,7 @@ final class TrafficSnapshotPublisher {
       long untilMillis,
       ClosureConsumer consumer
     ) {
-      for (var source : sources) {
+      for (var source : bySource.values()) {
         source.forEachClosure(edge, mode, fromMillis, untilMillis, consumer);
       }
     }
@@ -74,7 +91,8 @@ final class TrafficSnapshotPublisher {
       long start,
       long end
     ) {
-      return sources
+      return bySource
+        .values()
         .stream()
         .flatMap(s -> s.notices(edge, mode, start, end).stream())
         .distinct()
@@ -88,7 +106,7 @@ final class TrafficSnapshotPublisher {
       long startTimeMillis,
       long endTimeMillis
     ) {
-      for (var source : sources) {
+      for (var source : bySource.values()) {
         if (source.isClosed(edge, mode, startTimeMillis, endTimeMillis)) {
           return true;
         }
@@ -99,7 +117,7 @@ final class TrafficSnapshotPublisher {
     @Override
     public double carSpeed(StreetEdge edge, long timeMillis, boolean arriveBy, double baseSpeed) {
       double speed = baseSpeed;
-      for (var source : sources) {
+      for (var source : bySource.values()) {
         // Each source sees the original speed. Two reports of the same delay must not compound.
         speed = Math.min(speed, source.carSpeed(edge, timeMillis, arriveBy, baseSpeed));
       }

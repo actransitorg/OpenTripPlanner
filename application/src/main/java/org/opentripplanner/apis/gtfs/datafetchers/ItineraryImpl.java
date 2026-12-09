@@ -16,6 +16,7 @@ import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.refetch.ItineraryReferenceMapper;
 import org.opentripplanner.routing.refetch.UnsupportedItineraryReferenceException;
+import org.opentripplanner.street.model.traffic.StreetTrafficNotice;
 
 public class ItineraryImpl implements GraphQLDataFetchers.GraphQLItinerary {
 
@@ -26,6 +27,11 @@ public class ItineraryImpl implements GraphQLDataFetchers.GraphQLItinerary {
   /// Key for the [RouteRequest] that planned the itinerary, in the GraphQL local context. [#id]
   /// needs it to create the id.
   static final String ROUTE_REQUEST_CONTEXT_KEY = "routeRequest";
+
+  @Override
+  public DataFetcher<Iterable<StreetTrafficNotice>> avoidedStreetTrafficNotices() {
+    return env -> getSource(env).avoidedStreetTrafficNotices();
+  }
 
   @Override
   public DataFetcher<Boolean> arrivedAtDestinationWithRentedBicycle() {

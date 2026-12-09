@@ -158,9 +158,11 @@ transit options. [511 bridge guide](https://511.org/travel/biking-walking/access
 ### Reproduce the GraphQL A/B test
 
 From the repository root, run the following with the shaded JAR built from this branch.
-The test starts a local server, loads a saved graph and issues paired requests to
-`/otp/gtfs/v1`. The fixture contains synthetic Horton and station closures and a real
-December 1 PeMS measurement. The run uses local files and requires no feed credentials.
+The test starts a local server, loads a saved graph and queries both `/otp/gtfs/v1` and
+`/otp/transmodel/v3`. It checks source filtering, the GeoJSON returned with each source ID,
+and detour attribution for a direct drive and a transit transfer. The fixture contains
+synthetic closures, a reported delay and a December 1 PeMS measurement. It runs entirely
+from local files.
 
 ```shell
 uv run script/traffic-511/test_graphql_replay.py otp-shaded/target/otp-shaded-2.11.0-511-SNAPSHOT.jar
@@ -252,6 +254,6 @@ showed no clear slowdown in this run. The golden-result check remains failing an
 the independent builds do not isolate a traffic-specific cause. This workload measures
 the default routing path. Load with an active regional traffic snapshot remains a
 separate deployment question.
-[OTP performance workload](../../../test/performance/README.md)
+[OTP performance workload](https://github.com/actransitorg/OpenTripPlanner/blob/traffic-511/test/performance/README.md)
 
 [Operator and replay instructions](Traffic511.md)
